@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Link, useParams, useNavigate, Navigate } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft,
   Loader2,
   MapPin,
   Phone,
@@ -12,8 +11,6 @@ import {
   Heart,
   Share2,
   Check,
-  Sun,
-  Moon,
   LogIn,
   X,
 } from 'lucide-react';
@@ -28,8 +25,13 @@ import {
 } from '../firebase';
 import { auth } from '../services/auth';
 import { Timestamp } from 'firebase/firestore';
-import { useTheme } from '../context/ThemeContext';
-import PublicAccountControls from '../components/layout/PublicAccountControls';
+import PublicHeader from '../components/layout/PublicHeader';
+import PublicFooter from '../components/layout/PublicFooter';
+import NotFound from './NotFound';
+import { restaurantJsonLd, restaurantSeo } from '../lib/restaurantSeo';
+import { isOpenNow } from '../lib/hours';
+import { SITE_URL, useSeo } from '../lib/useSeo';
+import { track } from '../services/analytics';
 
 const AVATAR_COLORS = [
   'bg-rose-500', 'bg-amber-500', 'bg-emerald-500', 'bg-teal-500',
@@ -56,31 +58,6 @@ const formatReviewDate = (ts: Timestamp | Date | string | undefined) => {
 
 const menuCategories = ['Starters', 'Mains', 'Desserts', 'Drinks'] as const;
 type MenuCategory = (typeof menuCategories)[number];
-
-// --- Open-now check from the "hours" string (e.g. "Tue–Sun · 5:00 PM – 11:00 PM") ---
-function isOpenNow(hours: string | undefined): boolean {
-  if (!hours) return false;
-  // Extract the time range — match "H:MM AM/PM – H:MM AM/PM" at the end
-  const m = hours.match(/(\d{1,2}):(\d{2})\s*(AM|PM)\s*[–-]\s*(\d{1,2}):(\d{2})\s*(AM|PM)/i);
-  if (!m) return false;
-  const toMinutes = (h: string, mm: string, ap: string) => {
-    let hh = parseInt(h, 10);
-    const mmm = parseInt(mm, 10);
-    const upper = ap.toUpperCase();
-    if (upper === 'PM' && hh !== 12) hh += 12;
-    if (upper === 'AM' && hh === 12) hh = 0;
-    return hh * 60 + mmm;
-  };
-  const openMin = toMinutes(m[1], m[2], m[3]);
-  const closeMin = toMinutes(m[4], m[5], m[6]);
-  const now = new Date();
-  const nowMin = now.getHours() * 60 + now.getMinutes();
-  if (closeMin > openMin) {
-    return nowMin >= openMin && nowMin <= closeMin;
-  }
-  // Wraps past midnight
-  return nowMin >= openMin || nowMin <= closeMin;
-}
 
 // --- Time slot options from the restaurant's hours string ---
 function buildTimeSlots(hours: string | undefined): string[] {
@@ -112,7 +89,6 @@ function todayISO(): string {
 export default function RestaurantDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { theme, toggleTheme } = useTheme();
 
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [loading, setLoading] = useState(true);
@@ -141,6 +117,14 @@ export default function RestaurantDetail() {
 
   const session = auth.getSession();
   const isAuthed = !!session?.authenticated;
+
+  const seo = restaurant ? restaurantSeo(restaurant) : { title: 'DineConnect', description: '' };
+  useSeo({
+    ...seo,
+    image: restaurant?.imageUrl,
+    jsonLd: restaurant ? restaurantJsonLd(restaurant, SITE_URL) : undefined,
+    ready: !!restaurant,
+  });
 
   // --- Restaurant data ---
   useEffect(() => {
@@ -210,6 +194,7 @@ export default function RestaurantDetail() {
       } else {
         await favoriteService.addFavorite(session.uid, id);
         setIsFav(true);
+        track('add_to_favorites', { restaurant_id: id, restaurant_name: restaurant?.name });
         toast.success('Added to favorites');
       }
     } catch (err) {
@@ -221,6 +206,7 @@ export default function RestaurantDetail() {
 
   const handleShare = async () => {
     const url = window.location.href;
+    track('share', { content_type: 'restaurant', item_id: id });
     if (navigator.share) {
       try {
         await navigator.share({
@@ -244,12 +230,12 @@ export default function RestaurantDetail() {
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-50 dark:bg-gray-950">
-        <Loader2 className="animate-spin text-indigo-600" size={32} />
+        <Loader2 className="animate-spin text-primary-600" size={32} />
       </div>
     );
   }
 
-  if (!restaurant) return <Navigate to="/restaurants" replace />;
+  if (!restaurant) return <NotFound />;
 
   const r = restaurant;
   const filteredMenu = r.menu.filter((m) => m.category === activeCategory);
@@ -257,117 +243,81 @@ export default function RestaurantDetail() {
   const openNow = isOpenNow(r.hours);
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-950 transition-colors">
+    <div className="min-h-screen">
+      <PublicHeader />
       {/* Hero */}
-      <section className="relative h-[420px] overflow-hidden">
-        <img
-          src={r.imageUrl}
-          alt={r.name}
-          className="absolute inset-0 w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
-
-        <Link
-          to="/restaurants"
-          className="absolute top-6 left-6 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/90 dark:bg-gray-900/90 backdrop-blur text-gray-900 dark:text-white font-medium text-sm hover:bg-white dark:hover:bg-gray-900 transition-colors shadow-lg z-10"
-        >
-          <ArrowLeft size={16} /> All restaurants
-        </Link>
-
-        <button
-          onClick={toggleTheme}
-          aria-label="Toggle theme"
-          className="absolute top-6 right-6 inline-flex items-center justify-center w-10 h-10 rounded-xl bg-white/90 dark:bg-gray-900/90 backdrop-blur text-gray-900 dark:text-white hover:bg-white dark:hover:bg-gray-900 transition-colors shadow-lg z-10"
-        >
-          {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-        </button>
-
-                <div className="absolute top-20 right-6 z-10 rounded-xl bg-white/90 p-1 shadow-lg backdrop-blur dark:bg-gray-900/90">
-          <PublicAccountControls />
-        </div>
-
-        <button
-          onClick={handleToggleFavorite}
-
-          disabled={favLoading}
-          className="absolute top-6 right-20 inline-flex items-center justify-center w-10 h-10 rounded-xl bg-white/90 dark:bg-gray-900/90 backdrop-blur hover:bg-white dark:hover:bg-gray-900 transition-colors shadow-lg disabled:opacity-50"
-          aria-label={isFav ? 'Remove from favorites' : 'Add to favorites'}
-          title={isFav ? 'Remove from favorites' : 'Add to favorites'}
-        >
-          <Heart
-            size={18}
-            className={isFav ? 'fill-rose-500 text-rose-500' : 'text-gray-700 dark:text-gray-200'}
+      <section className="border-b border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900/40">
+        <div className="mx-auto max-w-7xl px-4 pb-8 pt-6 sm:px-6">
+          <img
+            src={r.imageUrl}
+            alt={r.name}
+            className="h-56 w-full rounded-2xl bg-gray-200 object-cover dark:bg-gray-800 sm:h-80 lg:h-96"
           />
-        </button>
-        <button
-          onClick={handleShare}
-          className="absolute top-6 right-36 inline-flex items-center justify-center w-10 h-10 rounded-xl bg-white/90 dark:bg-gray-900/90 backdrop-blur text-gray-700 dark:text-gray-200 hover:bg-white dark:hover:bg-gray-900 transition-colors shadow-lg"
-          aria-label="Share this restaurant"
-          title="Share"
-        >
-          <Share2 size={18} />
-        </button>
-
-        <div className="relative max-w-7xl mx-auto px-6 pb-10 w-full h-full flex items-end">
-          <div className="flex items-end gap-6">
-            <div className="w-28 h-28 rounded-2xl overflow-hidden shadow-2xl flex-shrink-0 border-2 border-white/20">
-              <img
-                src={r.imageUrl}
-                alt={r.name}
-                className="w-full h-full object-cover"
-              />
-            </div>
-            <div className="text-white min-w-0">
-              <div className="flex flex-wrap items-center gap-2 mb-2">
+          <div className="mt-6 flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0">
+              <h1 className="text-3xl font-bold text-gray-900 dark:text-white sm:text-5xl">{r.name}</h1>
+              <p className="mt-2 max-w-2xl text-lg text-gray-600 dark:text-gray-300">{r.tagline}</p>
+              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-gray-600 dark:text-gray-300">
                 <span
-                  className={`px-2.5 py-1 rounded-full text-xs font-semibold backdrop-blur ${
-                    openNow ? 'bg-emerald-500/90' : 'bg-gray-900/80'
+                  className={`badge ${
+                    openNow
+                      ? 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300'
+                      : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300'
                   }`}
                 >
-                  {openNow ? '● Open Now' : '● Closed'}
+                  {openNow ? 'Open now' : 'Closed'}
                 </span>
-                <span className="px-2.5 py-1 rounded-full bg-white/20 backdrop-blur text-xs font-semibold">
-                  {r.cuisine}
-                </span>
-                <span className="px-2.5 py-1 rounded-full bg-white/20 backdrop-blur text-xs font-semibold">
-                  {r.priceRange}
-                </span>
+                {r.rating > 0 && (
+                  <span className="flex items-center gap-1.5">
+                    <Star size={16} className="fill-amber-400 text-amber-400" aria-hidden="true" />
+                    <strong className="text-gray-900 dark:text-white">{r.rating}</strong> ({r.reviewCount} reviews)
+                  </span>
+                )}
+                <span>{[r.cuisine, r.priceRange].filter(Boolean).join(' · ')}</span>
               </div>
-              <h1 className="text-4xl sm:text-5xl font-extrabold mb-2 drop-shadow-lg">
-                {r.name}
-              </h1>
-              <p className="text-lg text-white/90 max-w-2xl drop-shadow">{r.tagline}</p>
+            </div>
+            <div className="flex shrink-0 gap-2">
+              <a href="#reserve" data-track="reserve_jump_click" data-track-label={r.name} className="btn action-primary px-4 py-2.5 lg:hidden">
+                Reserve
+              </a>
+              <button
+                type="button"
+                onClick={handleToggleFavorite}
+                disabled={favLoading}
+                aria-pressed={isFav}
+                className="btn action-secondary px-4 py-2.5"
+              >
+                <Heart size={16} className={isFav ? 'fill-primary-600 text-primary-600' : ''} />
+                {isFav ? 'Saved' : 'Save'}
+              </button>
+              <button type="button" onClick={handleShare} className="btn action-secondary px-4 py-2.5">
+                <Share2 size={16} /> Share
+              </button>
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* Quick stats bar */}
-      <section className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 sticky top-0 z-20 shadow-sm transition-colors">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-6 text-sm">
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1">
-                <Star size={18} className="fill-amber-400 text-amber-400" />
-                <span className="font-bold text-gray-900 dark:text-white">{r.rating}</span>
-              </div>
-              <span className="text-gray-500 dark:text-gray-400">({r.reviewCount} reviews)</span>
-            </div>
-            <div className="flex items-center gap-1.5 text-gray-600 dark:text-gray-300">
-              <MapPin size={16} /> {r.address}, {r.city}
-            </div>
-            <div className="flex items-center gap-1.5 text-gray-600 dark:text-gray-300">
-              <Phone size={16} /> {r.phone}
-            </div>
-            <div className="flex items-center gap-1.5 text-gray-600 dark:text-gray-300">
-              <Clock size={16} /> {r.hours}
-            </div>
+          <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-600 dark:text-gray-300">
+            <span className="flex items-center gap-1.5">
+              <MapPin size={16} className="shrink-0" /> {[r.address, r.city].filter(Boolean).join(', ')}
+            </span>
+            {r.phone && (
+              <a
+                href={`tel:${r.phone.replace(/[^+\d]/g, '')}`}
+                data-track="phone_click"
+                data-track-label={r.name}
+                className="flex items-center gap-1.5 hover:text-primary-700 dark:hover:text-primary-300"
+              >
+                <Phone size={16} className="shrink-0" /> {r.phone}
+              </a>
+            )}
+            <span className="flex items-center gap-1.5">
+              <Clock size={16} className="shrink-0" /> {r.hours}
+            </span>
           </div>
         </div>
       </section>
 
       {/* Main content */}
-      <div className="max-w-7xl mx-auto px-6 py-12 grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Left column */}
         <div className="lg:col-span-2 space-y-10">
           {/* About */}
@@ -378,7 +328,7 @@ export default function RestaurantDetail() {
               {r.features.map((f) => (
                 <span
                   key={f}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-900/20 text-indigo-700 dark:text-indigo-300 text-sm font-medium border border-indigo-100 dark:border-indigo-800"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300 text-sm font-medium border border-primary-100 dark:border-primary-800"
                 >
                   <Check size={14} /> {f}
                 </span>
@@ -405,8 +355,8 @@ export default function RestaurantDetail() {
                       onClick={() => setActiveImage(i)}
                       className={`h-24 rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-800 transition-all ${
                         activeImage === i
-                          ? 'ring-4 ring-indigo-500 scale-95'
-                          : 'hover:scale-95 opacity-80 hover:opacity-100'
+                          ? 'ring-2 ring-primary-600 ring-offset-2 dark:ring-offset-gray-950'
+                          : 'opacity-75 hover:opacity-100'
                       }`}
                     >
                       <img
@@ -430,16 +380,16 @@ export default function RestaurantDetail() {
               </p>
             ) : (
               <>
-                <div className="flex flex-wrap gap-2 mb-6 border-b border-gray-200 dark:border-gray-800">
+                <div className="flex flex-wrap sm:gap-2 mb-6 border-b border-gray-200 dark:border-gray-800">
                   {menuCategories
                     .filter((cat) => r.menu.some((m) => m.category === cat))
                     .map((cat) => (
                       <button
                         key={cat}
                         onClick={() => setActiveCategory(cat)}
-                        className={`px-5 py-2.5 text-sm font-semibold transition-all border-b-2 ${
+                        className={`px-3 sm:px-5 py-2.5 text-sm font-semibold transition-colors border-b-2 ${
                           activeCategory === cat
-                            ? 'text-indigo-600 dark:text-indigo-400 border-indigo-600 dark:border-indigo-400'
+                            ? 'text-primary-600 dark:text-primary-400 border-primary-600 dark:border-primary-400'
                             : 'text-gray-500 dark:text-gray-400 border-transparent hover:text-gray-900 dark:hover:text-white'
                         }`}
                       >
@@ -470,7 +420,7 @@ export default function RestaurantDetail() {
                           <h3 className="font-semibold text-gray-900 dark:text-white mb-0.5">{item.name}</h3>
                           <p className="text-sm text-gray-500 dark:text-gray-400 line-clamp-2">{item.description}</p>
                         </div>
-                        <span className="font-bold text-indigo-600 dark:text-indigo-400 text-lg flex-shrink-0">
+                        <span className="font-bold text-primary-600 dark:text-primary-400 text-lg flex-shrink-0">
                           ${item.price}
                         </span>
                       </div>
@@ -498,13 +448,14 @@ export default function RestaurantDetail() {
                   }
                   setShowReviewForm(true);
                 }}
-                className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700"
+                className="text-sm font-semibold text-primary-600 dark:text-primary-400 hover:text-primary-700"
               >
-                {isAuthed ? 'Write a review →' : 'Sign in to write a review →'}
+                {isAuthed ? 'Write a review' : 'Sign in to write a review'}
               </button>
             </div>
 
-            <div className="bg-gradient-to-br from-indigo-50 to-purple-50 dark:from-indigo-900/20 dark:to-purple-900/20 rounded-2xl p-6 border border-indigo-100 dark:border-indigo-800/50 mb-6">
+            {reviews.length > 0 && (
+            <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 border border-gray-200 dark:border-gray-800 mb-6">
               <div className="flex items-center gap-6">
                 <div>
                   <div className="text-5xl font-extrabold text-gray-900 dark:text-white">
@@ -536,7 +487,7 @@ export default function RestaurantDetail() {
                         <div key={stars} className="flex items-center gap-2 text-xs">
                           <span className="w-4 text-gray-600 dark:text-gray-300 font-medium">{stars}</span>
                           <Star size={12} className="fill-amber-400 text-amber-400" />
-                          <div className="flex-1 h-2 bg-white/60 dark:bg-gray-800 rounded-full overflow-hidden">
+                          <div className="flex-1 h-2 bg-gray-200 dark:bg-gray-800 rounded-full overflow-hidden">
                             <div className="h-full bg-amber-400" style={{ width: `${pct}%` }} />
                           </div>
                           <span className="w-10 text-right text-gray-600 dark:text-gray-300">{pct}%</span>
@@ -547,6 +498,7 @@ export default function RestaurantDetail() {
                 )}
               </div>
             </div>
+            )}
 
             <div className="space-y-4">
               {reviewsLoading ? (
@@ -555,7 +507,7 @@ export default function RestaurantDetail() {
                 </p>
               ) : reviews.length === 0 ? (
                 <p className="text-sm text-gray-500 dark:text-gray-400">
-                  No reviews yet — {isAuthed ? 'be the first to write one.' : 'sign in to leave the first one.'}
+                  No reviews yet. {isAuthed ? 'Be the first to write one.' : 'Sign in to leave the first one.'}
                 </p>
               ) : (
                 reviews.map((review) => (
@@ -565,7 +517,7 @@ export default function RestaurantDetail() {
                   >
                     <div className="flex items-start gap-3">
                       <div
-                        className={`w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold flex-shrink-0 ${review.avatarColor || 'bg-indigo-500'}`}
+                        className={`w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold flex-shrink-0 ${review.avatarColor || 'bg-primary-500'}`}
                       >
                         {(review.author || '?').charAt(0).toUpperCase()}
                       </div>
@@ -600,28 +552,28 @@ export default function RestaurantDetail() {
         </div>
 
         {/* Right rail — booking */}
-        <aside className="lg:col-span-1">
+        <aside id="reserve" className="scroll-mt-20 lg:col-span-1">
           <div className="sticky top-24 space-y-4">
             <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-lg p-6">
               {reserved ? (
                 <div className="text-center py-4">
-                  <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center">
-                    <Check size={32} className="text-emerald-600 dark:text-emerald-400" />
+                  <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
+                    <Check size={32} className="text-green-600 dark:text-green-400" />
                   </div>
-                  <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Table reserved!</h3>
+                  <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Request sent</h3>
                   <p className="text-sm text-gray-600 dark:text-gray-300 mb-4">
                     {partySize} {partySize === 1 ? 'guest' : 'guests'} on {date} at {time}. View it any time in My Reservations.
                   </p>
                   <div className="flex flex-col sm:flex-row gap-2">
                     <Link
                       to="/reservations"
-                      className="flex-1 text-sm font-semibold text-center text-white bg-indigo-600 hover:bg-indigo-700 px-4 py-2 rounded-lg"
+                      className="flex-1 text-sm font-semibold text-center text-white bg-primary-600 hover:bg-primary-700 px-4 py-2 rounded-lg"
                     >
                       My reservations
                     </Link>
                     <button
                       onClick={() => setReserved(false)}
-                      className="flex-1 text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700"
+                      className="flex-1 text-sm font-semibold text-primary-600 dark:text-primary-400 hover:text-primary-700"
                     >
                       Make another
                     </button>
@@ -630,16 +582,16 @@ export default function RestaurantDetail() {
               ) : (
                 <>
                   <div className="flex items-center gap-2 mb-1">
-                    <Calendar size={18} className="text-indigo-600 dark:text-indigo-400" />
+                    <Calendar size={18} className="text-primary-600 dark:text-primary-400" />
                     <h3 className="text-lg font-bold text-gray-900 dark:text-white">Reserve a table</h3>
                   </div>
                   <p className="text-sm text-gray-500 dark:text-gray-400 mb-5">
-                    {isAuthed ? 'Instant confirmation · No booking fees' : 'Sign in to book a table'}
+                    {isAuthed ? 'The restaurant will confirm your request' : 'Sign in to book a table'}
                   </p>
 
                   <div className="space-y-3">
                     <div>
-                      <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5 uppercase tracking-wide">
+                      <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
                         Date
                       </label>
                       <input
@@ -647,19 +599,19 @@ export default function RestaurantDetail() {
                         value={date}
                         min={todayISO()}
                         onChange={(e) => setDate(e.target.value)}
-                        className="w-full px-3 py-2.5 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+                        className="w-full px-3 py-2.5 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm"
                       />
                     </div>
 
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5 uppercase tracking-wide">
+                        <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
                           Time
                         </label>
                         <select
                           value={time}
                           onChange={(e) => setTime(e.target.value)}
-                          className="w-full px-3 py-2.5 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+                          className="w-full px-3 py-2.5 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm"
                         >
                           {timeSlots.map((t) => (
                             <option key={t} value={t}>{t}</option>
@@ -667,7 +619,7 @@ export default function RestaurantDetail() {
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5 uppercase tracking-wide">
+                        <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
                           Guests
                         </label>
                         <div className="flex items-center border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
@@ -705,24 +657,27 @@ export default function RestaurantDetail() {
                             return;
                           }
                           try {
-                            await reservationService.createReservation(r.id, session.username, partySize, date, time);
+                            await reservationService.createReservation(r.id, session.uid, partySize, date, time);
                             setReserved(true);
-                            toast.success('Reservation confirmed');
+                            track('reservation_requested', { restaurant_id: r.id, restaurant_name: r.name, party_size: partySize });
+                            toast.success('Reservation request sent');
                           } catch (err) {
                             const msg = (err as Error).message || 'Could not create reservation. Please try again.';
                             setReservationError(msg);
                             toast.error(msg);
                           }
                         }}
-                        className="w-full mt-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl transition-colors shadow-lg shadow-indigo-200 dark:shadow-indigo-900/30"
+                        className="w-full mt-2 bg-primary-600 hover:bg-primary-700 text-white font-semibold py-3 rounded-xl transition-colors"
                       >
-                        Confirm reservation
+                        Request reservation
                       </button>
                     ) : (
                       <Link
                         to="/login"
                         state={{ from: location.pathname }}
-                        className="w-full mt-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl transition-colors shadow-lg shadow-indigo-200 dark:shadow-indigo-900/30 inline-flex items-center justify-center gap-2"
+                        data-track="sign_in_to_reserve"
+                        data-track-label={r.name}
+                        className="w-full mt-2 bg-primary-600 hover:bg-primary-700 text-white font-semibold py-3 rounded-xl transition-colors inline-flex items-center justify-center gap-2"
                       >
                         <LogIn size={16} /> Sign in to reserve
                       </Link>
@@ -764,6 +719,8 @@ export default function RestaurantDetail() {
           </div>
         </aside>
       </div>
+
+      <PublicFooter />
 
       {showReviewForm && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
@@ -835,7 +792,7 @@ export default function RestaurantDetail() {
                   }
                 }}
                 disabled={submitting || !formAuthor.trim() || formRating === 0}
-                className="flex-1 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold py-2.5 rounded-xl transition-colors inline-flex items-center justify-center gap-2"
+                className="flex-1 bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white font-semibold py-2.5 rounded-xl transition-colors inline-flex items-center justify-center gap-2"
               >
                 {submitting && <Loader2 size={16} className="animate-spin" />}
                 {submitting ? 'Submitting…' : 'Submit review'}

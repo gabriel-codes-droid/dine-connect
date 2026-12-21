@@ -1,24 +1,27 @@
-import type { ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import DashboardLayout from '../components/layout/DashboardLayout';
-import Login from '../pages/Login';
-import Signup from '../pages/auth/Signup';
-import ForgotPassword from '../pages/auth/ForgotPassword';
-import ResetPassword from '../pages/auth/ResetPassword';
-import AdminOverview from '../pages/AdminOverview';
-import RestaurantOverview from '../pages/RestaurantOverview';
-import CustomerOverview from '../pages/CustomerOverview';
-import Restaurants from '../pages/Restaurants';
-import RestaurantDetail from '../pages/RestaurantDetail';
 import Home from '../pages/Home';
-import Orders from '../pages/Orders';
-import Reservations from '../pages/Reservations';
-import Analytics from '../pages/Analytics';
-import Reports from '../pages/Reports';
-import Settings from '../pages/Settings';
+import NotFound from '../pages/NotFound';
 import type { UserRole } from '../types';
 import { auth } from '../services/auth';
-import Customers from '../pages/Customers';
+
+// Loaded on demand so first-time visitors do not download maps, charts and dashboards.
+const Login = lazy(() => import('../pages/Login'));
+const Signup = lazy(() => import('../pages/auth/Signup'));
+const ForgotPassword = lazy(() => import('../pages/auth/ForgotPassword'));
+const ResetPassword = lazy(() => import('../pages/auth/ResetPassword'));
+const AdminOverview = lazy(() => import('../pages/AdminOverview'));
+const RestaurantOverview = lazy(() => import('../pages/RestaurantOverview'));
+const CustomerOverview = lazy(() => import('../pages/CustomerOverview'));
+const Restaurants = lazy(() => import('../pages/Restaurants'));
+const RestaurantDetail = lazy(() => import('../pages/RestaurantDetail'));
+const Orders = lazy(() => import('../pages/Orders'));
+const Reservations = lazy(() => import('../pages/Reservations'));
+const Analytics = lazy(() => import('../pages/Analytics'));
+const Reports = lazy(() => import('../pages/Reports'));
+const Settings = lazy(() => import('../pages/Settings'));
+const Customers = lazy(() => import('../pages/Customers'));
 
 function getStoredRole(): UserRole | null {
   const session = auth.getSession();
@@ -81,6 +84,7 @@ function PublicRoute({ children }: { children: ReactNode }) {
 
 export default function AppRoutes() {
   return (
+    <Suspense fallback={<div className="min-h-[100dvh]" role="status" aria-label="Loading" />}>
     <Routes>
       <Route path="/" element={<PublicRoute><Home /></PublicRoute>} />
       <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
@@ -164,7 +168,8 @@ export default function AppRoutes() {
         } 
       />
 
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFound />} />
     </Routes>
+    </Suspense>
   );
 }

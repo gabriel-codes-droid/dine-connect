@@ -9,6 +9,10 @@ function dashboardPath(role: UserRole): string {
   return '/customer';
 }
 
+const quiet =
+  'whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800';
+const solid = 'btn action-primary px-4 py-2';
+
 export default function PublicAccountControls() {
   const navigate = useNavigate();
   const [session, setSession] = useState(() => auth.getSession());
@@ -17,13 +21,7 @@ export default function PublicAccountControls() {
 
   if (session) {
     return (
-      <div className="flex items-center gap-2">
-        <Link
-          to={dashboardPath(session.role)}
-          className="hidden rounded-md px-3 py-2 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-100 hover:text-primary dark:text-gray-200 dark:hover:bg-gray-800 dark:hover:text-orange-300 sm:inline-flex"
-        >
-          Dashboard
-        </Link>
+      <div className="flex items-center gap-1 sm:gap-2">
         <button
           type="button"
           onClick={() => {
@@ -31,27 +29,24 @@ export default function PublicAccountControls() {
             setSession(null);
             navigate('/');
           }}
-          className="rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-orange-700"
+          className={`${quiet} hidden sm:block`}
         >
           Sign out
         </button>
+        <Link to={dashboardPath(session.role)} className={solid}>
+          Dashboard
+        </Link>
       </div>
     );
   }
 
   return (
-    <div className="flex items-center gap-2">
-      <Link
-        to="/signup"
-        className="hidden rounded-md px-3 py-2 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-100 hover:text-primary dark:text-gray-200 dark:hover:bg-gray-800 dark:hover:text-orange-300 sm:inline-flex"
-      >
-        Sign up
-      </Link>
-      <Link
-        to="/login"
-        className="rounded-md bg-primary px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#8F462E]"
-      >
+    <div className="flex items-center gap-1 sm:gap-2">
+      <Link to="/login" className={quiet} data-track="sign_in_click" data-track-source="header">
         Sign in
+      </Link>
+      <Link to="/signup" className={`${solid} hidden sm:inline-flex`} data-track="sign_up_click" data-track-source="header">
+        Sign up
       </Link>
     </div>
   );

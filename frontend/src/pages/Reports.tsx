@@ -36,9 +36,9 @@ function formatDate(value: IssueReport['createdAt']): string {
 }
 
 function statusClasses(status: ReportStatus): string {
-  if (status === 'resolved') return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200';
+  if (status === 'resolved') return 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200';
   if (status === 'in_review') return 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200';
-  return 'bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-200';
+  return 'bg-primary-100 text-primary-800 dark:bg-primary-900/40 dark:text-primary-200';
 }
 
 function ReportForm({ sessionUid, reporterName, reporterEmail, onCreated }: {
@@ -98,7 +98,7 @@ function ReportForm({ sessionUid, reporterName, reporterEmail, onCreated }: {
       </div>
 
       {error && <div className="mb-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-200">{error}</div>}
-      {success && <div className="mb-4 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200">Report submitted. You can follow its status below.</div>}
+      {success && <div className="mb-4 rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-700 dark:border-green-800 dark:bg-green-900/20 dark:text-green-200">Report submitted. You can follow its status below.</div>}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-medium text-gray-800 dark:text-gray-100">

@@ -173,7 +173,7 @@ export default function Customers() {
           <KPICard
             title="Total Orders"
             value={totalOrders.toLocaleString()}
-            icon={<ShoppingBag size={24} className="text-emerald-600 dark:text-emerald-400" />}
+            icon={<ShoppingBag size={24} className="text-green-600 dark:text-green-400" />}
             accent="emerald"
           />
           <KPICard
@@ -185,7 +185,7 @@ export default function Customers() {
           <KPICard
             title="Avg. per Customer"
             value={`$${avgPerCustomer.toFixed(2)}`}
-            icon={<Users size={24} className="text-purple-600 dark:text-purple-400" />}
+            icon={<Users size={24} className="text-primary-600 dark:text-primary-400" />}
             accent="purple"
           />
         </div>
@@ -225,7 +225,7 @@ export default function Customers() {
                     <tr key={row.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
-                          <div className="h-9 w-9 rounded-full bg-indigo-100 dark:bg-indigo-900 flex items-center justify-center text-indigo-600 dark:text-indigo-300 font-semibold">
+                          <div className="h-9 w-9 rounded-full bg-primary-100 dark:bg-primary-900 flex items-center justify-center text-primary-600 dark:text-primary-300 font-semibold">
                             {row.name.charAt(0).toUpperCase()}
                           </div>
                           <span className="font-medium text-gray-900 dark:text-white">{row.name}</span>

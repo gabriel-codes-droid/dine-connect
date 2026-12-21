@@ -155,7 +155,7 @@ export default function MenuEditor({ restaurantId }: MenuEditorProps) {
             setPendingImageFile(null);
             setIsAdding(true);
           }}
-          className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-indigo-700 transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-700 transition-colors"
         >
           <Plus size={20} />
           Add Item
@@ -371,7 +371,7 @@ function MenuItemForm({
         <button
           type="submit"
           disabled={busy}
-          className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50"
+          className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50"
         >
           {item.id ? 'Update' : 'Add'} Item
         </button>

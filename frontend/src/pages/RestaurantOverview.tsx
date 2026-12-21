@@ -101,7 +101,7 @@ function CreateRestaurantForm({ ownerId, onCreated }: { ownerId: string; onCreat
   return (
     <div className="max-w-lg mx-auto mt-12">
       <div className="text-center mb-6">
-        <div className="w-14 h-14 rounded-full bg-indigo-50 flex items-center justify-center mx-auto mb-3">
+        <div className="w-14 h-14 rounded-full bg-primary-50 flex items-center justify-center mx-auto mb-3">
           <Store className="text-primary" size={28} />
         </div>
         <h2 className="text-xl font-bold text-gray-900">Set up your restaurant</h2>
@@ -197,7 +197,7 @@ export default function RestaurantOverview() {
         catMap[item.name] = (catMap[item.name] || 0) + revenue;
       });
     });
-    const colors = ['#6366F1', '#22C55E', '#F59E0B', '#8B5CF6', '#EC4899', '#06B6D4'];
+    const colors = ['#8A2F61', '#CF83AB', '#3E7C86', '#D39A3A', '#6C6874', '#A9C5C2'];
     return Object.entries(catMap)
       .sort((a, b) => b[1] - a[1])
       .slice(0, 6)
@@ -262,7 +262,7 @@ export default function RestaurantOverview() {
             title: "Today's Orders",
             value: todayOrders.length.toString(),
             icon: <ShoppingCart size={24} className="text-primary" />,
-            bgColor: 'bg-indigo-50',
+            bgColor: 'bg-primary-50',
           },
           {
             title: 'Active Orders',
@@ -275,8 +275,8 @@ export default function RestaurantOverview() {
           {
             title: 'Active Customers',
             value: activeCustomers.toString(),
-            icon: <Users size={24} className="text-purple-600" />,
-            bgColor: 'bg-purple-50',
+            icon: <Users size={24} className="text-primary-600" />,
+            bgColor: 'bg-primary-50',
           },
           {
             title: "Today's Revenue",

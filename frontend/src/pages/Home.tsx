@@ -1,36 +1,49 @@
-import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import {
-  Sparkles,
-  Loader2,
-  ChefHat,
-  Calendar,
-  TrendingUp,
-  ArrowRight,
-  Star,
-  MapPin,
-  Sun,
-  Moon,
-} from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ArrowRight, Search } from 'lucide-react';
 import type { Restaurant } from '../data/restaurants';
 import { restaurantService } from '../firebase';
-import { auth } from '../services/auth';
-import type { UserRole } from '../types';
+import PublicHeader from '../components/layout/PublicHeader';
+import PublicFooter from '../components/layout/PublicFooter';
+import RestaurantCard, { RestaurantCardSkeleton } from '../components/restaurant/RestaurantCard';
+import { HOME_SEO, siteJsonLd } from '../lib/restaurantSeo';
+import { SITE_URL, useSeo } from '../lib/useSeo';
 
-import { useTheme } from '../context/ThemeContext';
+const steps = [
+  {
+    title: 'Pick a place',
+    body: 'Filter by cuisine, price or distance, or see everything on a map.',
+  },
+  {
+    title: 'Read the menu first',
+    body: 'Each restaurant page has dishes, prices, opening hours and diner reviews.',
+  },
+  {
+    title: 'Request your table',
+    body: 'Choose a date, time and party size. The restaurant confirms, and you follow it from your dashboard.',
+  },
+];
+
+const ownerFeatures = [
+  { title: 'Reservations', body: 'Confirm, decline or complete bookings as they arrive.' },
+  { title: 'Orders', body: 'Move each order from placed to delivered.' },
+  { title: 'Menu', body: 'Change dishes, prices and photos yourself.' },
+  { title: 'Analytics', body: 'See your busiest times and best sellers.' },
+];
+
+const structuredData = siteJsonLd(SITE_URL);
 
 export default function Home() {
   const navigate = useNavigate();
-  const { theme, toggleTheme } = useTheme();
+  const { hash } = useLocation();
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [loading, setLoading] = useState(true);
-  const [session, setSession] = useState(() => auth.getSession());
+  const [query, setQuery] = useState('');
 
-    useEffect(() => auth.subscribeToAuthState(setSession), []);
+  useSeo({ ...HOME_SEO, jsonLd: structuredData });
 
   useEffect(() => {
     let active = true;
-
     restaurantService
       .getAllRestaurants()
       .then((data) => {
@@ -47,308 +60,200 @@ export default function Home() {
     };
   }, []);
 
-  const featured = restaurants.filter((r) => r.featured);
-  const dashboardPath = (role: UserRole) => role === 'super-admin' ? '/admin' : role === 'restaurant-admin' ? '/restaurant' : '/customer';
+  // The router does not scroll to #sections by itself.
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash, loading]);
+
+  const marked = restaurants.filter((r) => r.featured);
+  const featured = (marked.length > 0 ? marked : restaurants).slice(0, 3);
+
+  // One tile per cuisine that really has a restaurant, using that restaurant's photo.
+  const cuisineTiles = [...new Map(restaurants.map((r) => [r.cuisine, r])).values()].slice(0, 10);
+
+  const handleSearch = (event: React.FormEvent) => {
+    event.preventDefault();
+    const q = query.trim();
+    navigate(q ? `/restaurants?q=${encodeURIComponent(q)}` : '/restaurants');
+  };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-950 transition-colors">
-      {/* Nav */}
-      <nav className="bg-white/80 dark:bg-gray-950/80 backdrop-blur border-b border-gray-200 dark:border-gray-800 sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-gradient-to-br from-orange-600 to-amber-600 rounded-lg flex items-center justify-center">
-              <span className="text-white font-bold text-sm">DC</span>
-            </div>
-            <span className="font-bold text-gray-900 dark:text-white text-sm sm:text-base">DineConnect</span>
-          </Link>
-          <div className="hidden sm:flex items-center gap-6 lg:gap-8 text-sm font-medium text-gray-700 dark:text-gray-300">
-            <Link to="/restaurants" className="hover:text-orange-600 dark:hover:text-orange-400">Restaurants</Link>
-            <a href="#how" className="hover:text-orange-600 dark:hover:text-orange-400">How it works</a>
-            <a href="#owners" className="hover:text-orange-600 dark:hover:text-orange-400">For owners</a>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={toggleTheme}
-              aria-label="Toggle theme"
-              className="p-2 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
-            >
-              {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-            </button>
-            {session ? (
-              <>
-                <Link
-                  to={dashboardPath(session.role)}
-                  className="hidden sm:inline-block text-xs sm:text-sm font-semibold text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300 px-3 py-2"
-                >
-                  Dashboard
-                </Link>
-                <button
-                  onClick={() => { auth.logout(); setSession(null); navigate('/'); }}
-                  className="bg-orange-600 hover:bg-orange-700 text-white font-semibold px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm transition-colors"
-                >
-                  Sign out
-                </button>
-              </>
-            ) : (
-              <>
-                <Link
-                  to="/signup"
-                  className="hidden sm:inline-block text-xs sm:text-sm font-semibold text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300 px-3 py-2"
-                >
-                  Sign up
-                </Link>
-                <button
-                  onClick={() => navigate('/login')}
-                  className="bg-orange-600 hover:bg-orange-700 text-white font-semibold px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm transition-colors"
-                >
-                  Sign in
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-      </nav>
+    <div className="min-h-[100dvh]">
+      <PublicHeader />
 
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-orange-600 via-orange-500 to-amber-600 text-white">
-        <div className="absolute inset-0 opacity-20">
-          <div className="absolute top-10 left-10 text-8xl">🍝</div>
-          <div className="absolute top-32 right-20 text-7xl">🍣</div>
-          <div className="absolute bottom-20 left-1/4 text-7xl">🥐</div>
-          <div className="absolute bottom-10 right-1/3 text-8xl">🍷</div>
-        </div>
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-16 sm:py-20 md:py-24 lg:py-32 text-center">
-          <span className="inline-flex items-center gap-2 px-3 py-1.5 sm:px-4 rounded-full bg-white/15 backdrop-blur text-xs sm:text-sm font-medium mb-4 sm:mb-6">
-            <Sparkles size={14} /> Restaurant management, reimagined
-          </span>
-          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-extrabold tracking-tight mb-4 sm:mb-6">
-            One platform.<br />
-            <span className="italic text-amber-300">Every table.</span>
-          </h1>
-          <p className="text-base sm:text-lg md:text-xl text-orange-50 max-w-2xl mx-auto mb-6 sm:mb-8 md:mb-10 px-4">
-            Discover restaurants, book in seconds, and run your venue with tools
-            built for hospitality.
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 px-4">
-            <Link
-              to="/restaurants"
-              className="inline-flex items-center gap-2 bg-white text-gray-900 font-semibold px-5 sm:px-6 md:px-7 py-2.5 sm:py-3 md:py-3.5 rounded-xl hover:bg-gray-100 transition-colors shadow-xl text-sm sm:text-base"
-            >
-              Explore restaurants <ArrowRight size={16} />
-            </Link>
-            <button
-              onClick={() => navigate('/signup')}
-              className="inline-flex items-center gap-2 bg-white/15 backdrop-blur border border-white/30 text-white font-semibold px-5 sm:px-6 md:px-7 py-2.5 sm:py-3 md:py-3.5 rounded-xl hover:bg-white/25 transition-colors text-sm sm:text-base"
-            >
-              Create free account
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* Featured */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16 md:py-20">
-        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8 sm:mb-10">
-          <div>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-gray-900 dark:text-white mb-2">
-              This week&apos;s standouts
-            </h2>
-            <p className="text-gray-500 dark:text-gray-400 text-sm sm:text-base">Hand-picked favourites from our community</p>
-          </div>
-          <Link
-            to="/restaurants"
-            className="inline-flex items-center gap-1 text-sm font-semibold text-orange-600 dark:text-orange-400 hover:text-orange-700 self-start sm:self-auto"
-          >
-            See all <ArrowRight size={14} />
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-          {loading ? (
-            <div className="col-span-full flex items-center justify-center py-12">
-              <Loader2 className="animate-spin text-orange-600" size={32} />
-            </div>
-          ) : featured.map((r) => (
-            <Link
-              key={r.id}
-              to={`/restaurants/${r.id}`}
-              className="group bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 overflow-hidden hover:shadow-2xl hover:-translate-y-1 transition-all"
-            >
-              <div className="relative h-40 sm:h-48 overflow-hidden">
-                <img
-                  src={r.imageUrl}
-                  alt={r.name}
-                  loading="lazy"
-                  className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-black/0 to-black/0" />
-                {r.featured && (
-                  <span className="absolute top-3 left-3 inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 py-1 rounded-full bg-white/90 backdrop-blur text-xs font-semibold text-gray-900 shadow-sm">
-                    <Sparkles size={12} className="text-amber-500" /> Featured
-                  </span>
-                )}
-
-                <span
-                  className={`absolute top-3 right-3 px-2 py-0.5 sm:px-2.5 py-1 rounded-full text-xs font-semibold backdrop-blur ${
-                    r.openNow
-                      ? 'bg-emerald-500/90 text-white'
-                      : 'bg-gray-900/80 text-white'
-                  }`}
-                >
-                  {r.openNow ? 'Open Now' : 'Closed'}
-                </span>
-
-                <span className="absolute bottom-3 right-3 px-2 py-0.5 sm:px-2.5 py-1 rounded-full bg-white/90 backdrop-blur text-xs font-bold text-gray-900 shadow-sm">
-                  {r.priceRange}
-                </span>
-              </div>
-              <div className="p-4 sm:p-5">
-                <div className="flex items-center gap-1.5 mb-2 flex-wrap">
-                  <Star size={14} className="fill-amber-400 text-amber-400" />
-                  <span className="text-sm font-bold text-gray-900 dark:text-white">{r.rating}</span>
-                  <span className="text-sm text-gray-500 dark:text-gray-400">({r.reviewCount})</span>
-                  <span className="text-gray-300">·</span>
-                  <span className="text-sm text-gray-500 dark:text-gray-400">{r.cuisine}</span>
-                  <span className="text-gray-300">·</span>
-                  <span className="text-sm text-gray-500 dark:text-gray-400">{r.priceRange}</span>
-                </div>
-                <h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white group-hover:text-orange-600 dark:group-hover:text-orange-400 mb-1">
-                  {r.name}
-                </h3>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mb-3 line-clamp-2">{r.tagline}</p>
-                <div className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
-                  <MapPin size={12} /> {r.city}
-                </div>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* How it works */}
-      <section id="how" className="bg-white dark:bg-gray-900 border-y border-gray-200 dark:border-gray-800 transition-colors">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16 md:py-20">
-          <div className="text-center mb-8 sm:mb-12">
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-gray-900 dark:text-white mb-2">
-              How DineConnect works
-            </h2>
-            <p className="text-gray-500 dark:text-gray-400 text-sm sm:text-base">Three roles. One seamless experience.</p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
-            {[
-              {
-                icon: MapPin,
-                title: 'Diners discover',
-                body: 'Browse restaurants, read real reviews, and book a table in seconds — no phone calls needed.',
-                color: 'from-orange-500 to-amber-500',
-              },
-              {
-                icon: ChefHat,
-                title: 'Owners manage',
-                body: 'Track reservations, orders, and reviews from a single dashboard built for hospitality.',
-                color: 'from-amber-500 to-orange-500',
-              },
-              {
-                icon: TrendingUp,
-                title: 'Admins oversee',
-                body: 'Get a bird&apos;s-eye view of every venue, customer, and metric across the platform.',
-                color: 'from-emerald-500 to-teal-500',
-              },
-            ].map(({ icon: Icon, title, body, color }) => (
-              <div
-                key={title}
-                className="bg-gray-50 dark:bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-2xl p-5 sm:p-7 hover:shadow-lg transition-shadow"
-              >
-                <div
-                  className={`w-12 h-12 rounded-xl bg-gradient-to-br ${color} flex items-center justify-center mb-4 shadow-lg`}
-                >
-                  <Icon size={22} className="text-white" />
-                </div>
-                <h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white mb-2">{title}</h3>
-                <p className="text-gray-600 dark:text-gray-300 text-sm leading-relaxed" dangerouslySetInnerHTML={{ __html: body }} />
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Owners CTA */}
-      <section
-        id="owners"
-        className="relative overflow-hidden bg-gradient-to-br from-gray-900 to-orange-900 text-white"
-      >
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-10 right-10 text-6xl sm:text-8xl md:text-9xl">👨‍🍳</div>
-        </div>
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16 md:py-20 grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-10 items-center">
-          <div>
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-semibold uppercase tracking-wide mb-4">
-              <Sparkles size={12} /> For restaurant owners
-            </span>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold mb-4">
-              Run your restaurant like a pro
-            </h2>
-            <p className="text-orange-200 text-base sm:text-lg mb-6">
-              Reservations, orders, analytics, and customer reviews — all in one
-              beautiful dashboard.
+      <main>
+        {/* Hero */}
+        <section className="mx-auto grid max-w-7xl items-center gap-8 px-4 pb-12 pt-8 sm:px-6 lg:grid-cols-[6fr_7fr] lg:gap-14 lg:pb-20 lg:pt-14">
+          <div className="animate-slide-up">
+            <h1 className="text-4xl font-bold leading-[1.05] text-gray-900 dark:text-white sm:text-5xl lg:text-6xl">
+              Find your table for tonight
+            </h1>
+            <p className="mt-5 max-w-md text-lg text-gray-600 dark:text-gray-300">
+              Browse local restaurants, read the menu, and request a table online.
             </p>
-            <ul className="space-y-3 mb-6 sm:mb-8">
-              {[
-                'Real-time reservation management',
-                'Order pipeline & table tracking',
-                'Customer insights & loyalty tools',
-                'Multi-location support',
-              ].map((feat) => (
-                <li key={feat} className="flex items-center gap-3">
-                  <div className="w-6 h-6 rounded-full bg-emerald-500/20 flex items-center justify-center flex-shrink-0">
-                    <Calendar size={14} className="text-emerald-400" />
-                  </div>
-                  <span className="text-orange-100 text-sm sm:text-base">{feat}</span>
+            <form onSubmit={handleSearch} role="search" className="mt-8 flex max-w-lg gap-2">
+              <label className="relative min-w-0 flex-1">
+                <span className="sr-only">Search by restaurant, cuisine or area</span>
+                <Search
+                  size={18}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400"
+                />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Restaurant, cuisine or area"
+                  className="field h-12 w-full pl-10 pr-3 !text-base"
+                />
+              </label>
+              <button type="submit" className="btn action-primary h-12">
+                Search
+              </button>
+            </form>
+          </div>
+          <img
+            src="/images/site/hero.webp"
+            alt="A plated starter being served at a candlelit restaurant table"
+            width={1200}
+            height={800}
+            fetchPriority="high"
+            className="aspect-[4/3] w-full rounded-2xl object-cover lg:aspect-[7/6]"
+          />
+        </section>
+
+        {/* Cuisines */}
+        {cuisineTiles.length > 2 && (
+          <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-white sm:text-3xl">What are you in the mood for?</h2>
+            <ul className="-mx-4 mt-6 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pb-3 sm:-mx-6 sm:scroll-px-6 sm:px-6">
+              {cuisineTiles.map((r) => (
+                <li key={r.cuisine} className="w-36 shrink-0 snap-start sm:w-44">
+                  <Link
+                    to={`/restaurants?cuisine=${encodeURIComponent(r.cuisine)}`}
+                    data-track="select_cuisine"
+                    data-track-label={r.cuisine}
+                    data-track-source="home"
+                    className="group block"
+                  >
+                    <span className="block aspect-square overflow-hidden rounded-2xl bg-gray-200 dark:bg-gray-800">
+                      <img
+                        src={r.imageUrl}
+                        alt=""
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                      />
+                    </span>
+                    <span className="mt-2 block font-semibold text-gray-900 group-hover:text-primary-700 dark:text-white dark:group-hover:text-primary-300">
+                      {r.cuisine}
+                    </span>
+                  </Link>
                 </li>
               ))}
             </ul>
+          </section>
+        )}
+
+        {/* Featured */}
+        {(loading || featured.length > 0) && (
+          <section className="border-y border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900/40">
+            <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-20">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <h2 className="text-2xl font-bold text-gray-900 dark:text-white sm:text-3xl">Worth booking this week</h2>
+                <Link
+                  to="/restaurants"
+                  data-track="see_all_restaurants"
+                  data-track-source="home_featured"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-700 hover:underline dark:text-primary-300"
+                >
+                  See all restaurants <ArrowRight size={16} />
+                </Link>
+              </div>
+              {loading ? (
+                <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" role="status" aria-label="Loading restaurants">
+                  <RestaurantCardSkeleton />
+                  <RestaurantCardSkeleton />
+                  <RestaurantCardSkeleton />
+                </div>
+              ) : (
+                <div
+                  className={`mt-8 grid gap-5 ${featured.length === 3 ? 'lg:grid-cols-[3fr_2fr] lg:grid-rows-2' : 'sm:grid-cols-2'}`}
+                >
+                  {featured.map((r, i) => {
+                    const large = featured.length === 3 && i === 0;
+                    return (
+                      <div key={r.id} className={large ? 'lg:row-span-2' : ''}>
+                        <RestaurantCard restaurant={r} source="home_featured" large={large} />
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* How booking works */}
+        <section id="how" className="mx-auto max-w-7xl scroll-mt-16 px-4 py-16 sm:px-6 lg:py-24">
+          <div className="grid gap-10 lg:grid-cols-[2fr_3fr] lg:gap-20">
+            <img
+              src="/images/menu/burrata.jpg"
+              alt="Two bowls of salad on a table set for lunch"
+              width={600}
+              height={900}
+              loading="lazy"
+              className="aspect-[4/3] w-full rounded-2xl object-cover lg:aspect-[4/5]"
+            />
+            <div className="self-center">
+              <h2 className="text-3xl font-bold text-gray-900 dark:text-white sm:text-4xl">From hungry to booked</h2>
+              <ol className="mt-8 space-y-8">
+                {steps.map((step, i) => (
+                  <li key={step.title} className="grid grid-cols-[2.5rem_1fr] gap-4">
+                    <span
+                      aria-hidden="true"
+                      className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-100 font-bold text-primary-700 dark:bg-primary-900 dark:text-primary-200"
+                    >
+                      {i + 1}
+                    </span>
+                    <div>
+                      <h3 className="text-xl font-bold text-gray-900 dark:text-white">{step.title}</h3>
+                      <p className="mt-1 max-w-prose text-gray-600 dark:text-gray-300">{step.body}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        </section>
+
+        {/* Owners */}
+        <section id="owners" className="mx-auto max-w-7xl scroll-mt-20 px-4 pb-16 sm:px-6 lg:pb-24">
+          <div className="rounded-2xl bg-primary-800 p-6 text-white sm:p-10 lg:p-14">
+            <h2 className="max-w-xl text-3xl font-bold sm:text-4xl">Own a restaurant? Run it from here.</h2>
+            <p className="mt-4 max-w-xl text-lg text-primary-100">
+              Add your restaurant, publish your menu, and take bookings and orders in one dashboard.
+            </p>
+            <dl className="mt-10 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
+              {ownerFeatures.map((feature) => (
+                <div key={feature.title}>
+                  <dt className="text-lg font-bold">{feature.title}</dt>
+                  <dd className="mt-1 text-primary-100">{feature.body}</dd>
+                </div>
+              ))}
+            </dl>
             <Link
-              to="/login"
-              className="inline-flex items-center gap-2 bg-white text-gray-900 font-semibold px-5 sm:px-6 md:px-7 py-2.5 sm:py-3 md:py-3.5 rounded-xl hover:bg-gray-100 transition-colors shadow-xl text-sm sm:text-base"
+              to="/signup?role=restaurant-admin"
+              data-track="owner_signup_click"
+              data-track-source="home"
+              className="btn mt-10 bg-white text-primary-800 hover:bg-primary-50 dark:bg-white"
             >
-              Open owner dashboard <ArrowRight size={16} />
+              List your restaurant
             </Link>
           </div>
+        </section>
+      </main>
 
-          <div className="grid grid-cols-2 gap-3 sm:gap-4">
-            {[
-              { label: 'Avg. table turnover', value: '+18%' },
-              { label: 'Reservations / wk', value: '342' },
-              { label: 'Owner rating', value: '4.9★' },
-              { label: 'Time saved / day', value: '3.5h' },
-            ].map((stat) => (
-              <div
-                key={stat.label}
-                className="bg-white/5 backdrop-blur border border-white/10 rounded-2xl p-4 sm:p-6"
-              >
-                <div className="text-2xl sm:text-3xl font-extrabold text-amber-300 mb-1">
-                  {stat.value}
-                </div>
-                <div className="text-xs sm:text-sm text-orange-200">{stat.label}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="bg-gray-950 text-gray-400">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-gradient-to-br from-orange-600 to-amber-600 rounded-lg flex items-center justify-center">
-              <span className="text-white font-bold text-sm">DC</span>
-            </div>
-            <span className="font-bold text-white text-sm sm:text-base">DineConnect</span>
-          </div>
-          <p className="text-xs sm:text-sm">© 2026 DineConnect · Crafted with care</p>
-        </div>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }

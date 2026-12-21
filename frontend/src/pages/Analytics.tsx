@@ -101,7 +101,7 @@ function OrderTimelineChart({ data }: { data: DayCount[] }) {
                 y={y}
                 width={barWidth}
                 height={Math.max(h, 0)}
-                fill={isMax ? 'var(--color-indigo)' : 'var(--color-indigo-300)'}
+                fill={isMax ? '#8A2F61' : '#CF83AB'}
                 rx="2"
                 className="transition-all duration-300 hover:opacity-80"
               />
@@ -217,7 +217,7 @@ function CustomerAnalytics({ uid }: { uid: string }) {
         <KPICard
           title="Avg. Order Value"
           value={`$${avgOrder.toFixed(2)}`}
-          icon={<DollarSign size={24} className="text-emerald-600 dark:text-emerald-400" />}
+          icon={<DollarSign size={24} className="text-green-600 dark:text-green-400" />}
           accent="emerald"
         />
         <KPICard
@@ -368,7 +368,7 @@ function RestaurantOwnerAnalytics({ ownerId }: RestaurantOwnerAnalyticsProps) {
               onClick={() => setActiveRestaurantId(r.id)}
               className={`px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${
                 activeRestaurantId === r.id
-                  ? 'bg-indigo-50 dark:bg-indigo-900/20 border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300'
+                  ? 'bg-primary-50 dark:bg-primary-900/20 border-primary-300 dark:border-primary-700 text-primary-700 dark:text-primary-300'
                   : 'bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'
               }`}
             >
@@ -395,7 +395,7 @@ function RestaurantOwnerAnalytics({ ownerId }: RestaurantOwnerAnalyticsProps) {
         <KPICard
           title="Avg. Order Value"
           value={`$${avgOrder.toFixed(2)}`}
-          icon={<DollarSign size={24} className="text-emerald-600 dark:text-emerald-400" />}
+          icon={<DollarSign size={24} className="text-green-600 dark:text-green-400" />}
           accent="emerald"
         />
         <KPICard
@@ -537,7 +537,7 @@ function SuperAdminAnalytics() {
     {
       title: 'Active Customers',
       value: activeCustomers.toLocaleString(),
-      icon: <Users size={24} className="text-purple-600 dark:text-purple-400" />,
+      icon: <Users size={24} className="text-primary-600 dark:text-primary-400" />,
       accent: 'purple' as const,
     },
     {
@@ -549,7 +549,7 @@ function SuperAdminAnalytics() {
     {
       title: 'Avg. Order Value',
       value: `$${avgOrderValue.toFixed(2)}`,
-      icon: <DollarSign size={24} className="text-emerald-600 dark:text-emerald-400" />,
+      icon: <DollarSign size={24} className="text-green-600 dark:text-green-400" />,
       accent: 'emerald' as const,
     },
     {
@@ -561,7 +561,7 @@ function SuperAdminAnalytics() {
     {
       title: 'Active Cuisines',
       value: activeCuisines.toLocaleString(),
-      icon: <ChefHat size={24} className="text-rose-600 dark:text-rose-400" />,
+      icon: <ChefHat size={24} className="text-primary-600 dark:text-primary-400" />,
       accent: 'rose' as const,
     },
   ];

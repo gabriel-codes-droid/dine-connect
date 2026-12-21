@@ -7,6 +7,7 @@ import type { UserRole } from '../../types';
 import { auth } from '../../services/auth';
 import { reportService } from '../../firebase';
 import type { IssueReport } from '../../firebase';
+import { useSeo } from '../../lib/useSeo';
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -28,6 +29,7 @@ export default function DashboardLayout({
   userName = 'John Doe',
   title = 'Dashboard',
 }: DashboardLayoutProps) {
+  useSeo({ title: `${title} | DineConnect`, noindex: true });
   const [unreadReports, setUnreadReports] = useState(0);
   const sessionUid = auth.getSession()?.uid;
   const location = useLocation();

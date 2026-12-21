@@ -85,7 +85,7 @@ export default function CustomerOverview() {
       title: 'Total Orders',
       value: totalOrders.toString(),
       icon: <ShoppingBag size={24} className="text-primary" />,
-      bgColor: 'bg-indigo-50',
+      bgColor: 'bg-primary-50',
     },
     {
       title: 'Favorite Restaurants',
@@ -111,10 +111,10 @@ export default function CustomerOverview() {
     switch (status) {
       case 'delivered': return 'bg-green-50 text-success';
       case 'cancelled': return 'bg-red-50 text-danger';
-      case 'placed': return 'bg-blue-50 text-primary';
-      case 'confirmed': return 'bg-indigo-50 text-indigo-600';
+      case 'placed': return 'bg-gray-100 text-gray-700';
+      case 'confirmed': return 'bg-primary-50 text-primary-600';
       case 'preparing': return 'bg-amber-50 text-warning';
-      case 'out_for_delivery': return 'bg-purple-50 text-purple-600';
+      case 'out_for_delivery': return 'bg-primary-50 text-primary-600';
       default: return 'bg-gray-50 text-gray-600';
     }
   };
@@ -187,12 +187,12 @@ export default function CustomerOverview() {
           <div className="px-6 py-12 text-center">
             <ShoppingBag className="mx-auto text-gray-300 mb-4" size={48} />
             <p className="text-gray-600 dark:text-gray-300">No orders yet. Start ordering to see your history here!</p>
-            <Link to="/orders" className="inline-flex items-center mt-4 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-[#8F462E] transition-colors">Create an order</Link>
+            <Link to="/orders" className="inline-flex items-center mt-4 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 transition-colors">Create an order</Link>
           </div>
         ) : (
           <div className="divide-y divide-border dark:divide-dark-border">
             {orders.map((order) => (
-              <div key={order.id} className="px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 hover:bg-[#F5F0E8] dark:hover:bg-[#303831]">
+              <div key={order.id} className="px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 hover:bg-gray-50 dark:hover:bg-gray-800">
                 <div className="flex-1">
                   <p className="font-medium text-gray-900 dark:text-white">{order.restaurantName}</p>
                   <p className="text-sm text-gray-600 dark:text-gray-300">{formatItems(order.items)}</p>

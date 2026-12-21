@@ -32,29 +32,21 @@ export function RevenueChart({ data, height = 280 }: RevenueChartProps) {
         <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-gray-200 dark:text-gray-700" />
         <XAxis dataKey="label" tick={{ fontSize: 11 }} stroke="currentColor" className="text-gray-500 dark:text-gray-400" />
         <YAxis tick={{ fontSize: 11 }} stroke="currentColor" className="text-gray-500 dark:text-gray-400" />
-        <Tooltip
-          contentStyle={{
-            backgroundColor: 'rgba(255,255,255,0.96)',
-            border: '1px solid #E5E0D7',
-            borderRadius: '6px',
-            fontSize: '12px',
-            color: '#202522',
-          }}
-        />
+        <Tooltip />
         <Area
           type="monotone"
           dataKey="revenue"
-          stroke="#EA580C"
+          stroke="#8A2F61"
           strokeWidth={2.5}
-          fill="rgba(234,88,12,0.15)"
+          fill="rgba(138,47,97,0.15)"
           name="Revenue"
         />
         <Area
           type="monotone"
           dataKey="commission"
-          stroke="#D97706"
+          stroke="#3E7C86"
           strokeWidth={2.5}
-          fill="rgba(217,119,6,0.15)"
+          fill="rgba(62,124,134,0.15)"
           name="Commission"
         />
       </AreaChart>
@@ -74,16 +66,8 @@ export function OrdersBarChart({ data, height = 280 }: { data: OrderRow[]; heigh
         <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-gray-200 dark:text-gray-700" />
         <XAxis dataKey="label" tick={{ fontSize: 11 }} stroke="currentColor" className="text-gray-500 dark:text-gray-400" />
         <YAxis tick={{ fontSize: 11 }} stroke="currentColor" className="text-gray-500 dark:text-gray-400" />
-        <Tooltip
-          contentStyle={{
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #E5E0D7',
-            borderRadius: '6px',
-            fontSize: '12px',
-            color: '#202522',
-          }}
-        />
-        <Bar dataKey="orders" fill="#6F8068" radius={[4, 4, 0, 0]} name="Orders" />
+        <Tooltip />
+        <Bar dataKey="orders" fill="#8A2F61" radius={[4, 4, 0, 0]} name="Orders" />
       </BarChart>
     </ResponsiveContainer>
   );
@@ -113,15 +97,7 @@ export function DonutChart({ data, height = 240 }: { data: DonutSlice[]; height?
             <Cell key={i} fill={entry.color} stroke="none" />
           ))}
         </Pie>
-        <Tooltip
-          contentStyle={{
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #E5E0D7',
-            borderRadius: '6px',
-            fontSize: '12px',
-            color: '#202522',
-          }}
-        />
+        <Tooltip />
         <Legend
           verticalAlign="bottom"
           iconType="circle"
@@ -155,8 +131,8 @@ export const defaultOrders: OrderRow[] = [
 ];
 
 export const defaultOrderMix: DonutSlice[] = [
-  { name: 'Dine-in', value: 48, color: '#EA580C' },
-  { name: 'Takeaway', value: 24, color: '#6F8068' },
-  { name: 'Delivery', value: 20, color: '#D9A441' },
-  { name: 'Catering', value: 8, color: '#7F725F' },
+  { name: 'Dine-in', value: 48, color: '#8A2F61' },
+  { name: 'Takeaway', value: 24, color: '#CF83AB' },
+  { name: 'Delivery', value: 20, color: '#D39A3A' },
+  { name: 'Catering', value: 8, color: '#6C6874' },
 ];

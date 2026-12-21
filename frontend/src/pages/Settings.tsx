@@ -158,12 +158,12 @@ export default function Settings() {
 
         <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
           <div className="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex items-center gap-3">
-            <div className="text-indigo-600 dark:text-indigo-400"><User className="h-5 w-5" /></div>
+            <div className="text-primary-600 dark:text-primary-400"><User className="h-5 w-5" /></div>
             <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Profile</h2>
           </div>
           <div className="px-6 py-5">
             <div className="flex items-center gap-4 mb-4">
-              <div className="h-12 w-12 rounded-full bg-indigo-100 dark:bg-indigo-900 flex items-center justify-center text-indigo-600 dark:text-indigo-300 font-bold text-xl">
+              <div className="h-12 w-12 rounded-full bg-primary-100 dark:bg-primary-900 flex items-center justify-center text-primary-600 dark:text-primary-300 font-bold text-xl">
                 {session.username.charAt(0).toUpperCase()}
               </div>
               <div>
@@ -172,16 +172,16 @@ export default function Settings() {
               </div>
             </div>
             <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-900 rounded-lg px-3 py-2">
-              <Shield className="h-4 w-4 text-indigo-500" />
+              <Shield className="h-4 w-4 text-primary-500" />
               <span>Role:</span>
-              <span className="font-medium text-indigo-600 dark:text-indigo-400 capitalize">{session.role}</span>
+              <span className="font-medium text-primary-600 dark:text-primary-400 capitalize">{session.role}</span>
             </div>
           </div>
         </div>
 
         <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
           <div className="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex items-center gap-3">
-            <div className="text-indigo-600 dark:text-indigo-400"><Sun className="h-5 w-5" /></div>
+            <div className="text-primary-600 dark:text-primary-400"><Sun className="h-5 w-5" /></div>
             <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Appearance</h2>
           </div>
           <div className="px-6 py-5">
@@ -211,7 +211,7 @@ export default function Settings() {
         {/* ── Email ── */}
         <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
           <div className="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex items-center gap-3">
-            <div className="text-indigo-600 dark:text-indigo-400"><Mail className="h-5 w-5" /></div>
+            <div className="text-primary-600 dark:text-primary-400"><Mail className="h-5 w-5" /></div>
             <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Email</h2>
           </div>
           <div className="px-6 py-5">
@@ -257,7 +257,7 @@ export default function Settings() {
                     }
                   }}
                   disabled={emailLoading}
-                  className="px-4 py-2 rounded-lg bg-indigo-500 hover:bg-indigo-600 text-white font-medium disabled:opacity-50 transition-colors"
+                  className="px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-medium disabled:opacity-50 transition-colors"
                 >
                   {emailLoading ? 'Sending...' : 'Send Code'}
                 </button>
@@ -266,7 +266,7 @@ export default function Settings() {
 
             {verificationStep === 'code-sent' && (
               <div className="space-y-3">
-                <div className="rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-900/20 px-4 py-3">
+                <div className="rounded-lg border border-primary-200 dark:border-primary-800 bg-primary-50 dark:bg-primary-900/20 px-4 py-3">
                   <p className="text-sm font-medium text-gray-900 dark:text-white">Check your new email address</p>
                   <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">
                     Open the Firebase verification link we sent to {newEmail}, then return here and refresh the status.
@@ -288,7 +288,7 @@ export default function Settings() {
                       }
                     }}
                     disabled={emailLoading}
-                    className="px-4 py-2 rounded-lg bg-indigo-500 hover:bg-indigo-600 text-white font-medium disabled:opacity-50 transition-colors"
+                    className="px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-medium disabled:opacity-50 transition-colors"
                   >
                     {emailLoading ? 'Checking...' : 'Refresh status'}
                   </button>
@@ -313,7 +313,7 @@ export default function Settings() {
         {/* ── Profile Picture ── */}
         <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
           <div className="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex items-center gap-3">
-            <div className="text-indigo-600 dark:text-indigo-400"><ImageIcon className="h-5 w-5" /></div>
+            <div className="text-primary-600 dark:text-primary-400"><ImageIcon className="h-5 w-5" /></div>
             <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Profile Picture</h2>
           </div>
           <div className="px-6 py-5">
@@ -326,7 +326,7 @@ export default function Settings() {
                   onError={(e) => { (e.target as HTMLImageElement).src = ''; setPictureUrl(null); }}
                 />
               ) : (
-                <div className="h-16 w-16 rounded-full bg-indigo-100 dark:bg-indigo-900 flex items-center justify-center text-indigo-600 dark:text-indigo-300 font-bold text-2xl">
+                <div className="h-16 w-16 rounded-full bg-primary-100 dark:bg-primary-900 flex items-center justify-center text-primary-600 dark:text-primary-300 font-bold text-2xl">
                   {session.username?.charAt(0).toUpperCase() ?? '?'}
                 </div>
               )}
@@ -346,8 +346,8 @@ export default function Settings() {
             )}
 
                         <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
-              <label className="flex-1 flex items-center gap-3 px-4 py-3 rounded-lg border border-dashed border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900 text-gray-700 dark:text-gray-200 cursor-pointer hover:border-indigo-400 transition-colors">
-                <ImageIcon className="h-5 w-5 text-indigo-500 shrink-0" />
+              <label className="flex-1 flex items-center gap-3 px-4 py-3 rounded-lg border border-dashed border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900 text-gray-700 dark:text-gray-200 cursor-pointer hover:border-primary-400 transition-colors">
+                <ImageIcon className="h-5 w-5 text-primary-500 shrink-0" />
                 <span className="min-w-0">
                   <span className="block text-sm font-medium truncate">{pictureFile ? pictureFile.name : 'Choose an image file'}</span>
                   <span className="block text-xs text-gray-500 dark:text-gray-400">PNG, JPG, or WEBP · up to 10 MB</span>
@@ -382,7 +382,7 @@ export default function Settings() {
                   }
                 }}
                 disabled={pictureLoading || !pictureFile}
-                className="px-4 py-3 rounded-lg bg-indigo-500 hover:bg-indigo-600 text-white font-medium disabled:opacity-50 transition-colors"
+                className="px-4 py-3 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-medium disabled:opacity-50 transition-colors"
               >
                 {pictureLoading ? 'Uploading...' : 'Upload photo'}
               </button>
@@ -394,7 +394,7 @@ export default function Settings() {
         {/* ── Account ── */}
         <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
           <div className="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex items-center gap-3">
-            <div className="text-indigo-600 dark:text-indigo-400"><LogOut className="h-5 w-5" /></div>
+            <div className="text-primary-600 dark:text-primary-400"><LogOut className="h-5 w-5" /></div>
             <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Account</h2>
           </div>
           <div className="px-6 py-5">
@@ -413,7 +413,7 @@ export default function Settings() {
         {role === 'customer' && (
           <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
             <div className="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex items-center gap-3">
-              <div className="text-indigo-600 dark:text-indigo-400"><Star className="h-5 w-5" /></div>
+              <div className="text-primary-600 dark:text-primary-400"><Star className="h-5 w-5" /></div>
               <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Your Rewards</h2>
             </div>
             <div className="px-6 py-5">
@@ -424,9 +424,9 @@ export default function Settings() {
                 </div>
               ) : (
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between p-4 bg-indigo-50 dark:bg-indigo-900/30 rounded-lg border border-indigo-100 dark:border-indigo-800">
+                  <div className="flex items-center justify-between p-4 bg-primary-50 dark:bg-primary-900/30 rounded-lg border border-primary-100 dark:border-primary-800">
                     <div className="flex items-center gap-3">
-                      <Star className="h-6 w-6 text-indigo-500" />
+                      <Star className="h-6 w-6 text-primary-500" />
                       <div>
                         <p className="text-sm text-gray-600 dark:text-gray-300">Loyalty Points</p>
                         <p className="text-xl font-bold text-gray-900 dark:text-gray-100">{loyaltyPoints?.toLocaleString() ?? '—'}</p>
@@ -434,9 +434,9 @@ export default function Settings() {
                     </div>
                     <p className="text-xs text-gray-500 dark:text-gray-400">10 pts per $1 spent on delivered orders</p>
                   </div>
-                  <div className="flex items-center justify-between p-4 bg-rose-50 dark:bg-rose-900/30 rounded-lg border border-rose-100 dark:border-rose-800">
+                  <div className="flex items-center justify-between p-4 bg-primary-50 dark:bg-primary-900/30 rounded-lg border border-primary-100 dark:border-primary-800">
                     <div className="flex items-center gap-3">
-                      <Heart className="h-6 w-6 text-rose-500" />
+                      <Heart className="h-6 w-6 text-primary-500" />
                       <div>
                         <p className="text-sm text-gray-600 dark:text-gray-300">Favorite Restaurants</p>
                         <p className="text-xl font-bold text-gray-900 dark:text-gray-100">{favoriteCount ?? '—'}</p>
@@ -452,7 +452,7 @@ export default function Settings() {
         {role === 'restaurant-admin' && (
           <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
             <div className="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex items-center gap-3">
-              <div className="text-indigo-600 dark:text-indigo-400"><Building2 className="h-5 w-5" /></div>
+              <div className="text-primary-600 dark:text-primary-400"><Building2 className="h-5 w-5" /></div>
               <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Your Restaurant</h2>
             </div>
             <div className="px-6 py-5">
@@ -464,7 +464,7 @@ export default function Settings() {
                     <p className="font-semibold text-gray-900 dark:text-gray-100 text-lg">{adminRestaurant.name}</p>
                     <p className="text-sm text-gray-500 dark:text-gray-400 capitalize">{adminRestaurant.cuisine}</p>
                   </div>
-                  <Link to="/restaurant" className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-500 hover:bg-indigo-600 text-white text-sm font-medium transition-colors">
+                  <Link to="/restaurant" className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white text-sm font-medium transition-colors">
                     Open Dashboard
                   </Link>
                 </div>
@@ -477,7 +477,7 @@ export default function Settings() {
 
         <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
           <div className="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex items-center gap-3">
-            <div className="text-indigo-600 dark:text-indigo-400"><Key className="h-5 w-5" /></div>
+            <div className="text-primary-600 dark:text-primary-400"><Key className="h-5 w-5" /></div>
             <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Security</h2>
           </div>
           <div className="px-6 py-5 space-y-4">
@@ -490,7 +490,7 @@ export default function Settings() {
                 </div>
                 <button
                   onClick={() => setResetEmail(session?.email || '')}
-                  className="text-indigo-600 dark:text-indigo-400 hover:underline text-sm font-medium"
+                  className="text-primary-600 dark:text-primary-400 hover:underline text-sm font-medium"
                 >
                   Reset Password
                 </button>
@@ -543,7 +543,7 @@ export default function Settings() {
                         }
                       }}
                       disabled={resetLoading}
-                      className="flex-1 px-4 py-2 rounded-lg bg-indigo-500 hover:bg-indigo-600 text-white font-medium disabled:opacity-50 transition-colors"
+                      className="flex-1 px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-medium disabled:opacity-50 transition-colors"
                     >
                       {resetLoading ? 'Sending...' : 'Send Reset Link'}
                     </button>
@@ -564,7 +564,7 @@ export default function Settings() {
         {role === 'super-admin' && (
           <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
             <div className="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex items-center gap-3">
-              <div className="text-indigo-600 dark:text-indigo-400"><Shield className="h-5 w-5" /></div>
+              <div className="text-primary-600 dark:text-primary-400"><Shield className="h-5 w-5" /></div>
               <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Platform Stats</h2>
             </div>
             <div className="px-6 py-5">
@@ -575,8 +575,8 @@ export default function Settings() {
                 </div>
               ) : (
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="flex items-center gap-3 p-4 bg-indigo-50 dark:bg-indigo-900/30 rounded-lg border border-indigo-100 dark:border-indigo-800">
-                    <Building2 className="h-6 w-6 text-indigo-500" />
+                  <div className="flex items-center gap-3 p-4 bg-primary-50 dark:bg-primary-900/30 rounded-lg border border-primary-100 dark:border-primary-800">
+                    <Building2 className="h-6 w-6 text-primary-500" />
                     <div>
                       <p className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide">Restaurants</p>
                       <p className="text-xl font-bold text-gray-900 dark:text-gray-100">{totalRestaurants?.toLocaleString() ?? '—'}</p>

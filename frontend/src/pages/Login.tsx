@@ -1,31 +1,21 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import {
-  ChefHat,
-  ArrowRight,
-  ShieldCheck,
-  Sparkles,
-  Star,
-  Mail,
-  Lock,
-  Eye,
-  EyeOff,
-  Sun,
-  Moon,
-} from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Lock, Mail, ShieldCheck, Store, UtensilsCrossed, type LucideIcon } from 'lucide-react';
 import type { UserRole } from '../types';
 import { auth } from '../services/auth';
 import { preferences } from '../services/preferences';
 import { useTheme } from '../context/ThemeContext';
+import AuthShell from '../components/layout/AuthShell';
+import { track } from '../services/analytics';
 
 // Sign-in form lets the user pick which dashboard to land in for UX.
 // The server is the authority on the actual role — the picker only
 // affects the post-login redirect. The user's real role is read from
 // the session returned by /auth/login.
-const roles: { value: UserRole; label: string; description: string; icon: string }[] = [
-  { value: 'customer', label: 'Customer', description: 'Browse & book tables', icon: '🍽️' },
-  { value: 'restaurant-admin', label: 'Restaurant Admin', description: 'Manage a single venue', icon: '👨‍🍳' },
-  { value: 'super-admin', label: 'Super Admin', description: 'Platform-wide oversight', icon: '🛡️' },
+const roles: { value: UserRole; label: string; description: string; icon: LucideIcon }[] = [
+  { value: 'customer', label: 'Customer', description: 'Browse and book tables', icon: UtensilsCrossed },
+  { value: 'restaurant-admin', label: 'Restaurant owner', description: 'Manage your restaurant', icon: Store },
+  { value: 'super-admin', label: 'Platform admin', description: 'Oversee every restaurant', icon: ShieldCheck },
 ];
 
 const roleRoutes: Record<UserRole, string> = {
@@ -36,7 +26,7 @@ const roleRoutes: Record<UserRole, string> = {
 
 export default function Login() {
   const navigate = useNavigate();
-  const { theme, toggleTheme, setTheme } = useTheme();
+  const { setTheme } = useTheme();
   const [selectedRole, setSelectedRole] = useState<UserRole>('customer');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -56,6 +46,7 @@ export default function Login() {
     setLoading(true);
     try {
       const session = await auth.login({ email, password, role: selectedRole });
+      track('login', { method: 'password', role: session.role });
       const dbTheme = await preferences.getTheme();
       if (dbTheme) setTheme(dbTheme);
       // Always navigate to the dashboard that matches the server's role
@@ -67,92 +58,22 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-gray-50 dark:bg-gray-950">
-      {/* Left — visual */}
-      <div className="relative hidden lg:flex flex-col justify-between p-8 sm:p-12 overflow-hidden bg-gradient-to-br from-orange-700 via-orange-600 to-amber-700 text-white">
-        <div className="absolute inset-0 opacity-15">
-          <div className="absolute top-16 left-12 text-7xl sm:text-8xl md:text-9xl">🍝</div>
-          <div className="absolute top-1/3 right-16 text-6xl sm:text-7xl md:text-8xl">🥐</div>
-          <div className="absolute bottom-32 left-20 text-6xl sm:text-7xl md:text-8xl">🍣</div>
-          <div className="absolute bottom-16 right-12 text-7xl sm:text-8xl md:text-9xl">🍷</div>
-        </div>
-
-        <Link to="/" className="relative flex items-center gap-2">
-          <div className="w-10 h-10 bg-white/15 backdrop-blur rounded-xl flex items-center justify-center">
-            <ChefHat size={20} />
-          </div>
-          <span className="text-lg sm:text-xl font-bold">DineConnect</span>
-        </Link>
-
-        <div className="relative">
-          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur text-xs font-semibold mb-4">
-            <Sparkles size={12} /> Trusted by 1,200+ restaurants
-          </span>
-          <h1 className="text-3xl sm:text-4xl xl:text-5xl font-extrabold leading-tight mb-4">
-            Welcome to the<br />
-            <span className="italic text-amber-300">future of dining.</span>
-          </h1>
-          <p className="text-base sm:text-lg text-orange-100 max-w-md mb-6 sm:mb-8">
-            One platform connecting diners, restaurants, and operators. Pick your
-            role to step inside.
-          </p>
-
-          <div className="flex items-center gap-4 sm:gap-6">
-            <div className="flex -space-x-2">
-              {['bg-rose-500', 'bg-amber-500', 'bg-emerald-500', 'bg-sky-500'].map((c, i) => (
-                <div
-                  key={i}
-                  className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full ${c} border-2 border-white/30 flex items-center justify-center text-white text-xs font-bold`}
-                >
-                  {String.fromCharCode(65 + i)}
-                </div>
-              ))}
-            </div>
-            <div className="flex items-center gap-1">
-              {[1, 2, 3, 4, 5].map((s) => (
-                <Star key={s} size={14} className="fill-amber-300 text-amber-300" />
-              ))}
-              <span className="text-xs sm:text-sm text-orange-100 ml-1.5">4.9 · 12k reviews</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="relative flex items-center gap-2 text-xs sm:text-sm text-orange-200">
-          <ShieldCheck size={14} /> Secure session · No data stored
-        </div>
-      </div>
-
-      {/* Right — form */}
-      <div className="flex items-center justify-center p-4 sm:p-6 md:p-12 relative">
-        <button
-          type="button"
-          onClick={toggleTheme}
-          aria-label="Toggle theme"
-          className="absolute top-4 right-4 sm:top-6 sm:right-6 inline-flex items-center justify-center w-10 h-10 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors shadow-sm"
-        >
-          {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-        </button>
-
-        <div className="w-full max-w-md">
-          <div className="lg:hidden flex justify-center mb-6 sm:mb-8">
-            <Link to="/" className="flex items-center gap-2">
-              <div className="w-10 h-10 bg-gradient-to-br from-orange-600 to-amber-600 rounded-xl flex items-center justify-center">
-                <ChefHat size={20} className="text-white" />
-              </div>
-              <span className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">DineConnect</span>
-            </Link>
-          </div>
-
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white mb-2">
+    <AuthShell
+      pageTitle="Sign in"
+      heading="Good to see you again."
+      text="Pick up your bookings, orders and saved restaurants where you left them."
+      image="/images/site/hero.webp"
+    >
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white mb-2">
             Sign in to your account
-          </h2>
+          </h1>
           <p className="text-gray-500 dark:text-gray-400 text-sm sm:text-base mb-6 sm:mb-8">
             New here?{' '}
-            <Link to="/signup" className="text-orange-600 dark:text-orange-400 hover:underline font-semibold">
+            <Link to="/signup" className="text-primary-600 dark:text-primary-400 hover:underline font-semibold">
               Create an account
             </Link>
             {' · '}
-            <Link to="/forgot-password" className="text-orange-600 dark:text-orange-400 hover:underline font-semibold">
+            <Link to="/forgot-password" className="text-primary-600 dark:text-primary-400 hover:underline font-semibold">
               Forgot password?
             </Link>
           </p>
@@ -179,7 +100,7 @@ export default function Login() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
                   autoComplete="email"
-                  className="w-full pl-10 pr-4 py-3 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500"
+                  className="w-full pl-10 pr-4 py-3 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-600 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500"
                   required
                 />
               </div>
@@ -197,7 +118,7 @@ export default function Login() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                   autoComplete="current-password"
-                  className="w-full pl-10 pr-12 py-3 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500"
+                  className="w-full pl-10 pr-12 py-3 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-600 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500"
                   required
                   minLength={6}
                 />
@@ -219,12 +140,13 @@ export default function Login() {
               <div className="space-y-2">
                 {roles.map((role) => {
                   const active = selectedRole === role.value;
+                  const Icon = role.icon;
                   return (
                     <label
                       key={role.value}
-                      className={`flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer transition-all ${
+                      className={`flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-primary-600 ${
                         active
-                          ? 'border-orange-600 bg-orange-50 dark:bg-orange-950/30 dark:border-orange-500'
+                          ? 'border-primary-600 bg-primary-50 dark:bg-primary-950/30 dark:border-primary-500'
                           : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 bg-white dark:bg-gray-900'
                       }`}
                     >
@@ -234,16 +156,16 @@ export default function Login() {
                         value={role.value}
                         checked={active}
                         onChange={() => setSelectedRole(role.value)}
-                        className="sr-only"
+                        className="peer sr-only"
                       />
-                      <div className="text-2xl">{role.icon}</div>
+                      <Icon size={20} className="shrink-0 text-primary-600 dark:text-primary-400" aria-hidden="true" />
                       <div className="flex-1 min-w-0">
                         <p className="font-semibold text-gray-900 dark:text-white text-sm">{role.label}</p>
                         <p className="text-xs text-gray-500 dark:text-gray-400">{role.description}</p>
                       </div>
                       <div
                         className={`w-5 h-5 rounded-full border-2 flex-shrink-0 flex items-center justify-center ${
-                          active ? 'border-orange-600 bg-orange-600' : 'border-gray-300 dark:border-gray-600'
+                          active ? 'border-primary-600 bg-primary-600' : 'border-gray-300 dark:border-gray-600'
                         }`}
                       >
                         {active && <div className="w-2 h-2 rounded-full bg-white" />}
@@ -257,7 +179,7 @@ export default function Login() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-orange-600 hover:bg-orange-700 text-white font-semibold py-3 sm:py-3.5 rounded-xl transition-colors shadow-lg shadow-orange-200 dark:shadow-orange-900/30 flex items-center justify-center gap-2 text-sm sm:text-base disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full bg-primary-600 hover:bg-primary-700 text-white font-semibold py-3 sm:py-3.5 rounded-xl transition-colors flex items-center justify-center gap-2 text-sm sm:text-base disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? 'Signing in...' : 'Sign in'} <ArrowRight size={16} />
             </button>
@@ -266,19 +188,11 @@ export default function Login() {
           <div className="mt-4 sm:mt-6 text-center space-y-2">
             <Link
               to="/restaurants"
-              className="block text-xs sm:text-sm font-semibold text-orange-600 dark:text-orange-400 hover:text-orange-700"
+              className="block text-xs sm:text-sm font-semibold text-primary-600 dark:text-primary-400 hover:text-primary-700"
             >
-              Or browse restaurants first →
+              Browse restaurants without signing in
             </Link>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              No account?{' '}
-              <Link to="/signup" className="text-orange-600 dark:text-orange-400 hover:underline font-semibold">
-                Sign up
-              </Link>
-            </p>
           </div>
-        </div>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

@@ -3,6 +3,7 @@ import { Minus, Plus, ShoppingBag, Loader2, MapPin } from 'lucide-react';
 import { orderService, restaurantService } from '../../firebase';
 import type { Restaurant } from '../../data/restaurants';
 import type { Session } from '../../services/auth';
+import { track } from '../../services/analytics';
 
 interface CreateOrderFormProps {
   session: Session;
@@ -95,6 +96,7 @@ export default function CreateOrderForm({ session }: CreateOrderFormProps) {
         deliveryAddress: deliveryAddress.trim(),
         specialInstructions: specialInstructions.trim() || undefined,
       });
+      track('order_placed', { restaurant_id: restaurant.id, restaurant_name: restaurant.name, value: total, currency: 'USD' });
       setQuantities({});
       setDeliveryAddress('');
       setSpecialInstructions('');
@@ -114,14 +116,14 @@ export default function CreateOrderForm({ session }: CreateOrderFormProps) {
       <div className="px-6 py-5 border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-800">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-primary dark:text-orange-500 mb-1">
+            <div className="flex items-center gap-2 text-primary dark:text-primary-500 mb-1">
               <ShoppingBag size={18} />
               <span className="text-xs font-semibold uppercase tracking-wider">Quick order</span>
             </div>
             <h3 className="text-xl font-bold text-gray-900 dark:text-white">Build your next meal</h3>
             <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">Choose a restaurant, customize your basket, and send the order.</p>
           </div>
-          <div className="hidden sm:flex items-center justify-center w-11 h-11 rounded-md bg-white/80 dark:bg-gray-900/70 text-primary dark:text-orange-500">
+          <div className="hidden sm:flex items-center justify-center w-11 h-11 rounded-md bg-white/80 dark:bg-gray-900/70 text-primary dark:text-primary-500">
             <ShoppingBag size={22} />
           </div>
         </div>
@@ -129,7 +131,7 @@ export default function CreateOrderForm({ session }: CreateOrderFormProps) {
 
       <form onSubmit={handleSubmit} className="p-6 space-y-5">
         {feedback && (
-          <div className={`rounded-md border px-4 py-3 text-sm ${feedback.type === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-900/20 dark:border-emerald-800 dark:text-emerald-300' : 'bg-red-50 border-red-200 text-red-700 dark:bg-red-900/20 dark:border-red-800 dark:text-red-300'}`} role="status">
+          <div className={`rounded-md border px-4 py-3 text-sm ${feedback.type === 'success' ? 'bg-green-50 border-green-200 text-green-700 dark:bg-green-900/20 dark:border-green-800 dark:text-green-300' : 'bg-red-50 border-red-200 text-red-700 dark:bg-red-900/20 dark:border-red-800 dark:text-red-300'}`} role="status">
             {feedback.message}
           </div>
         )}
@@ -157,17 +159,17 @@ export default function CreateOrderForm({ session }: CreateOrderFormProps) {
             {restaurant?.menu.map((item) => {
               const quantity = quantities[item.id] ?? 0;
               return (
-                <div key={item.id} className={`rounded-md border p-4 transition-colors ${quantity > 0 ? 'border-orange-200 bg-orange-50 dark:border-orange-800/50 dark:bg-orange-950/30' : 'border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/60'}`}>
+                <div key={item.id} className={`rounded-md border p-4 transition-colors ${quantity > 0 ? 'border-primary-200 bg-primary-50 dark:border-primary-800/50 dark:bg-primary-950/30' : 'border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/60'}`}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="font-semibold text-gray-900 dark:text-white truncate">{item.name}</p>
                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 line-clamp-2">{item.description}</p>
-                      <p className="text-sm font-bold text-primary dark:text-orange-500 mt-2">${item.price.toFixed(2)}</p>
+                      <p className="text-sm font-bold text-primary dark:text-primary-500 mt-2">${item.price.toFixed(2)}</p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <button type="button" onClick={() => changeQuantity(item.id, -1)} disabled={quantity === 0 || submitting} aria-label={`Remove one ${item.name}`} className="w-8 h-8 rounded-md border border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-200 inline-flex items-center justify-center disabled:opacity-40"><Minus size={14} /></button>
                       <span className="w-5 text-center text-sm font-semibold text-gray-900 dark:text-white">{quantity}</span>
-                      <button type="button" onClick={() => changeQuantity(item.id, 1)} disabled={submitting} aria-label={`Add one ${item.name}`} className="w-8 h-8 rounded-md bg-primary hover:bg-orange-700 text-white inline-flex items-center justify-center disabled:opacity-40"><Plus size={14} /></button>
+                      <button type="button" onClick={() => changeQuantity(item.id, 1)} disabled={submitting} aria-label={`Add one ${item.name}`} className="w-8 h-8 rounded-md bg-primary hover:bg-primary-700 text-white inline-flex items-center justify-center disabled:opacity-40"><Plus size={14} /></button>
                     </div>
                   </div>
                 </div>
@@ -190,7 +192,7 @@ export default function CreateOrderForm({ session }: CreateOrderFormProps) {
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
           <div><p className="text-xs text-gray-500 dark:text-gray-400">Payment method</p><p className="font-semibold text-gray-900 dark:text-white">Cash on delivery</p></div>
-          <div className="flex items-center gap-4"><div className="text-right"><p className="text-xs text-gray-500 dark:text-gray-400">Order total</p><p className="text-2xl font-bold text-gray-900 dark:text-white">${total.toFixed(2)}</p></div><button type="submit" disabled={submitting || loadingRestaurants || selectedItems.length === 0} className="inline-flex items-center justify-center gap-2 rounded-md bg-primary hover:bg-[#8F462E] text-white font-semibold px-5 py-3 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">{submitting && <Loader2 size={17} className="animate-spin" />}{submitting ? 'Placing…' : 'Place order'}</button></div>
+          <div className="flex items-center gap-4"><div className="text-right"><p className="text-xs text-gray-500 dark:text-gray-400">Order total</p><p className="text-2xl font-bold text-gray-900 dark:text-white">${total.toFixed(2)}</p></div><button type="submit" disabled={submitting || loadingRestaurants || selectedItems.length === 0} className="inline-flex items-center justify-center gap-2 rounded-md bg-primary hover:bg-primary-700 text-white font-semibold px-5 py-3 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">{submitting && <Loader2 size={17} className="animate-spin" />}{submitting ? 'Placing…' : 'Place order'}</button></div>
         </div>
       </form>
     </section>

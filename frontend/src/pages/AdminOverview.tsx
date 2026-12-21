@@ -135,7 +135,7 @@ export default function AdminOverview() {
     {
       title: 'Active Customers',
       value: activeCustomers.toLocaleString(),
-      icon: <Users size={24} className="text-purple-600 dark:text-purple-400" />,
+      icon: <Users size={24} className="text-primary-600 dark:text-primary-400" />,
       accent: 'purple',
     },
     {
@@ -147,7 +147,7 @@ export default function AdminOverview() {
     {
       title: 'Avg. Order Value',
       value: `$${avgOrderValue.toFixed(2)}`,
-      icon: <DollarSign size={24} className="text-emerald-600 dark:text-emerald-400" />,
+      icon: <DollarSign size={24} className="text-green-600 dark:text-green-400" />,
       accent: 'emerald',
     },
     {
@@ -159,7 +159,7 @@ export default function AdminOverview() {
     {
       title: 'Active Cuisines',
       value: activeCuisines.toLocaleString(),
-      icon: <ChefHat size={24} className="text-rose-600 dark:text-rose-400" />,
+      icon: <ChefHat size={24} className="text-primary-600 dark:text-primary-400" />,
       accent: 'rose',
     },
   ];

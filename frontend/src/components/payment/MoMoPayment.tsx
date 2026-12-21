@@ -57,7 +57,7 @@ export default function MoMoPayment({
           Complete Your Payment
         </h3>
         <p className="text-gray-600 dark:text-gray-400">
-          Total Amount: <span className="font-bold text-2xl text-indigo-600 dark:text-indigo-400">
+          Total Amount: <span className="font-bold text-2xl text-primary-600 dark:text-primary-400">
             {amount.toLocaleString()}đ
           </span>
         </p>
@@ -69,11 +69,11 @@ export default function MoMoPayment({
           onClick={() => setPaymentMethod('app')}
           className={`p-4 rounded-xl border-2 transition-all ${
             paymentMethod === 'app'
-              ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950'
+              ? 'border-primary-500 bg-primary-50 dark:bg-primary-950'
               : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
           }`}
         >
-          <Smartphone className="mx-auto mb-2 text-indigo-600 dark:text-indigo-400" size={32} />
+          <Smartphone className="mx-auto mb-2 text-primary-600 dark:text-primary-400" size={32} />
           <p className="font-medium text-gray-900 dark:text-white">MoMo App</p>
           <p className="text-xs text-gray-500 dark:text-gray-400">Pay via MoMo app</p>
         </button>
@@ -82,11 +82,11 @@ export default function MoMoPayment({
           onClick={() => setPaymentMethod('qr')}
           className={`p-4 rounded-xl border-2 transition-all ${
             paymentMethod === 'qr'
-              ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950'
+              ? 'border-primary-500 bg-primary-50 dark:bg-primary-950'
               : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
           }`}
         >
-          <QrCode className="mx-auto mb-2 text-indigo-600 dark:text-indigo-400" size={32} />
+          <QrCode className="mx-auto mb-2 text-primary-600 dark:text-primary-400" size={32} />
           <p className="font-medium text-gray-900 dark:text-white">QR Code</p>
           <p className="text-xs text-gray-500 dark:text-gray-400">Scan to pay</p>
         </button>
@@ -126,7 +126,7 @@ export default function MoMoPayment({
         <button
           onClick={handlePayment}
           disabled={loading}
-          className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-6 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+          className="flex-1 bg-primary-600 hover:bg-primary-700 text-white font-semibold py-3 px-6 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
         >
           {loading ? (
             <>
@@ -156,7 +156,7 @@ export default function MoMoPayment({
             href={paymentData.payUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 text-indigo-600 dark:text-indigo-400 hover:underline"
+            className="inline-flex items-center gap-2 text-primary-600 dark:text-primary-400 hover:underline"
           >
             <ExternalLink size={16} />
             Open MoMo Payment Page

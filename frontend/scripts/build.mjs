@@ -17,3 +17,6 @@ function run(name, args) {
 
 run('tsc', ['-b', '--pretty', 'false']);
 run('vite', ['build']);
+
+const seo = spawnSync(process.execPath, ['scripts/seo.mjs'], { stdio: 'inherit' });
+if (seo.status !== 0) process.exit(seo.status ?? 1);

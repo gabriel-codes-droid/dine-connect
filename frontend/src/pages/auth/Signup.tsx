@@ -1,29 +1,26 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  ChefHat,
   ArrowRight,
-  ArrowLeft,
-  ShieldCheck,
-  Sparkles,
-  Star,
-  Mail,
-  Lock,
+  Check,
   Eye,
   EyeOff,
+  Lock,
+  Mail,
+  Store,
   User as UserIcon,
-  Sun,
-  Moon,
-  Check,
+  UtensilsCrossed,
   X,
+  type LucideIcon,
 } from 'lucide-react';
 import type { UserRole } from '../../types';
 import { auth } from '../../services/auth';
-import { useTheme } from '../../context/ThemeContext';
+import AuthShell from '../../components/layout/AuthShell';
+import { track } from '../../services/analytics';
 
-const roles: { value: Exclude<UserRole, 'super-admin'>; label: string; description: string; icon: string }[] = [
-  { value: 'customer', label: 'Customer', description: 'Browse & book tables', icon: '🍽️' },
-  { value: 'restaurant-admin', label: 'Restaurant Admin', description: 'Manage a single venue', icon: '👨‍🍳' },
+const roles: { value: Exclude<UserRole, 'super-admin'>; label: string; description: string; icon: LucideIcon }[] = [
+  { value: 'customer', label: 'Customer', description: 'Browse and book tables', icon: UtensilsCrossed },
+  { value: 'restaurant-admin', label: 'Restaurant owner', description: 'Manage your restaurant', icon: Store },
 ];
 
 const roleRoutes: Record<UserRole, string> = {
@@ -47,17 +44,19 @@ function passwordStrength(p: string): { score: 0 | 1 | 2 | 3 | 4; label: string;
     { label: 'Too short', color: 'bg-red-500' },
     { label: 'Weak', color: 'bg-red-500' },
     { label: 'Fair', color: 'bg-amber-500' },
-    { label: 'Good', color: 'bg-indigo-500' },
-    { label: 'Strong', color: 'bg-emerald-500' },
+    { label: 'Good', color: 'bg-primary-500' },
+    { label: 'Strong', color: 'bg-green-500' },
   ] as const;
   return { score: score as 0 | 1 | 2 | 3 | 4, ...map[score] };
 }
 
 export default function Signup() {
   const navigate = useNavigate();
-  const { theme, toggleTheme } = useTheme();
+  const [params] = useSearchParams();
 
-  const [selectedRole, setSelectedRole] = useState<Exclude<UserRole, 'super-admin'>>('customer');
+  const [selectedRole, setSelectedRole] = useState<Exclude<UserRole, 'super-admin'>>(
+    params.get('role') === 'restaurant-admin' ? 'restaurant-admin' : 'customer',
+  );
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -151,6 +150,7 @@ export default function Signup() {
     setLoading(true);
     try {
       const session = await auth.signup({ username: username.trim(), email: email.trim(), password, role: selectedRole });
+      track('sign_up', { method: 'password', role: session.role });
       // Always trust the role returned by the server, not the picker
       navigate(roleRoutes[session.role], { replace: true });
     } catch (err) {
@@ -167,111 +167,22 @@ export default function Signup() {
   };
 
   return (
-    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-gray-50 dark:bg-gray-950">
-      {/* Left — visual */}
-      <div className="relative hidden lg:flex flex-col justify-between p-8 sm:p-12 overflow-hidden bg-gradient-to-br from-indigo-700 via-indigo-600 to-purple-700 text-white">
-        <div className="absolute inset-0 opacity-15">
-          <div className="absolute top-16 left-12 text-7xl sm:text-8xl md:text-9xl">🍝</div>
-          <div className="absolute top-1/3 right-16 text-6xl sm:text-7xl md:text-8xl">🥐</div>
-          <div className="absolute bottom-32 left-20 text-6xl sm:text-7xl md:text-8xl">🍣</div>
-          <div className="absolute bottom-16 right-12 text-7xl sm:text-8xl md:text-9xl">🍷</div>
-        </div>
-
-        <Link to="/" className="relative flex items-center gap-2">
-          <div className="w-10 h-10 bg-white/15 backdrop-blur rounded-xl flex items-center justify-center">
-            <ChefHat size={20} />
-          </div>
-          <span className="text-lg sm:text-xl font-bold">DineConnect</span>
-        </Link>
-
-        <div className="relative">
-          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur text-xs font-semibold mb-4">
-            <Sparkles size={12} /> Join 1,200+ restaurants
-          </span>
-          <h1 className="text-3xl sm:text-4xl xl:text-5xl font-extrabold leading-tight mb-4">
-            Create your<br />
-            <span className="italic text-amber-300">DineConnect account.</span>
-          </h1>
-          <p className="text-base sm:text-lg text-indigo-100 max-w-md mb-6 sm:mb-8">
-            One account for diners, owners, and operators. Pick a role and step inside in under a minute.
-          </p>
-
-          <ul className="space-y-2.5 mb-8">
-            {[
-              'Book tables in seconds, no phone calls',
-              'Run reservations, orders & reviews in one place',
-              'Real-time analytics across every venue',
-            ].map((feat) => (
-              <li key={feat} className="flex items-center gap-2.5 text-sm text-indigo-100">
-                <div className="w-5 h-5 rounded-full bg-white/15 backdrop-blur flex items-center justify-center flex-shrink-0">
-                  <Check size={12} className="text-white" />
-                </div>
-                {feat}
-              </li>
-            ))}
-          </ul>
-
-          <div className="flex items-center gap-4 sm:gap-6">
-            <div className="flex -space-x-2">
-              {['bg-rose-500', 'bg-amber-500', 'bg-emerald-500', 'bg-sky-500'].map((c, i) => (
-                <div
-                  key={i}
-                  className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full ${c} border-2 border-white/30 flex items-center justify-center text-white text-xs font-bold`}
-                >
-                  {String.fromCharCode(65 + i)}
-                </div>
-              ))}
-            </div>
-            <div className="flex items-center gap-1">
-              {[1, 2, 3, 4, 5].map((s) => (
-                <Star key={s} size={14} className="fill-amber-300 text-amber-300" />
-              ))}
-              <span className="text-xs sm:text-sm text-indigo-100 ml-1.5">4.9 · 12k reviews</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="relative flex items-center gap-2 text-xs sm:text-sm text-indigo-200">
-          <ShieldCheck size={14} /> Secure session · No card required
-        </div>
-      </div>
-
-      {/* Right — form */}
-      <div className="flex items-center justify-center p-4 sm:p-6 md:p-12 relative">
-        {/* back button */}
-        <Link
-          to="/"
-          className="absolute top-4 left-4 sm:top-6 sm:left-6 inline-flex items-center gap-1 text-sm text-gray-600 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
-        >
-          <ArrowLeft size={16} /> Back
-        </Link>
-        
-        {/* theme toggle */}
-        <button
-          type="button"
-          onClick={toggleTheme}
-          aria-label="Toggle theme"
-          className="absolute top-4 right-4 sm:top-6 sm:right-6 inline-flex items-center justify-center w-10 h-10 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors shadow-sm"
-        >
-          {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-        </button>
-
-        <div className="w-full max-w-md">
-          <div className="lg:hidden flex justify-center mb-6 sm:mb-8">
-            <Link to="/" className="flex items-center gap-2">
-              <div className="w-10 h-10 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-xl flex items-center justify-center">
-                <ChefHat size={20} className="text-white" />
-              </div>
-              <span className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">DineConnect</span>
-            </Link>
-          </div>
-
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white mb-2">
+    <AuthShell
+      pageTitle="Create an account"
+      heading={selectedRole === 'customer' ? 'Your next table starts here.' : 'Bring your restaurant online.'}
+      text={
+        selectedRole === 'customer'
+          ? 'Book tables, place orders and keep a list of the places you love.'
+          : 'Publish your menu, then take bookings and orders in one dashboard.'
+      }
+      image="/images/restaurants/urban-bistro.jpg"
+    >
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white mb-2">
             Create your account
-          </h2>
+          </h1>
           <p className="text-gray-500 dark:text-gray-400 text-sm sm:text-base mb-6 sm:mb-8">
             Already a member?{' '}
-            <Link to="/login" className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold">
+            <Link to="/login" className="text-primary-600 dark:text-primary-400 hover:underline font-semibold">
               Sign in
             </Link>
           </p>
@@ -303,14 +214,14 @@ export default function Signup() {
                   className={`w-full pl-10 pr-10 py-3 bg-white dark:bg-gray-900 border rounded-xl focus:outline-none focus:ring-2 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 ${
                     fieldErrors.username || usernameStatus === 'taken'
                       ? 'border-red-300 dark:border-red-700 focus:ring-red-500'
-                      : 'border-gray-300 dark:border-gray-700 focus:ring-indigo-500 focus:border-transparent'
+                      : 'border-gray-300 dark:border-gray-700 focus:ring-primary-500 focus:border-transparent'
                   }`}
                   required
                   minLength={3}
                   maxLength={30}
                 />
                 {usernameStatus === 'available' && (
-                  <Check size={18} className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-500" />
+                  <Check size={18} className="absolute right-3 top-1/2 -translate-y-1/2 text-green-500" />
                 )}
                 {usernameStatus === 'taken' && (
                   <X size={18} className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500" />
@@ -320,11 +231,11 @@ export default function Signup() {
                 <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">Checking availability…</p>
               )}
               {usernameStatus === 'available' && (
-                <p className="mt-1.5 text-xs text-emerald-600 dark:text-emerald-400">✓ username available</p>
+                <p className="mt-1.5 text-xs text-green-600 dark:text-green-400">Username available</p>
               )}
               {usernameStatus === 'taken' && (
                 <p className="mt-1.5 text-xs text-red-600 dark:text-red-400">
-                  ⚠ already taken. <Link to="/login" className="underline">Sign in?</Link>
+                  Already taken. <Link to="/login" className="underline">Sign in?</Link>
                 </p>
               )}
               {fieldErrors.username && (
@@ -349,12 +260,12 @@ export default function Signup() {
                   className={`w-full pl-10 pr-10 py-3 bg-white dark:bg-gray-900 border rounded-xl focus:outline-none focus:ring-2 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 ${
                     fieldErrors.email || emailStatus === 'taken'
                       ? 'border-red-300 dark:border-red-700 focus:ring-red-500'
-                      : 'border-gray-300 dark:border-gray-700 focus:ring-indigo-500 focus:border-transparent'
+                      : 'border-gray-300 dark:border-gray-700 focus:ring-primary-500 focus:border-transparent'
                   }`}
                   required
                 />
                 {emailStatus === 'available' && (
-                  <Check size={18} className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-500" />
+                  <Check size={18} className="absolute right-3 top-1/2 -translate-y-1/2 text-green-500" />
                 )}
                 {emailStatus === 'taken' && (
                   <X size={18} className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500" />
@@ -364,11 +275,11 @@ export default function Signup() {
                 <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">Checking availability…</p>
               )}
               {emailStatus === 'available' && (
-                <p className="mt-1.5 text-xs text-emerald-600 dark:text-emerald-400">✓ email available</p>
+                <p className="mt-1.5 text-xs text-green-600 dark:text-green-400">Email available</p>
               )}
               {emailStatus === 'taken' && (
                 <p className="mt-1.5 text-xs text-red-600 dark:text-red-400">
-                  ⚠ already registered. <Link to="/login" className="underline">Sign in?</Link>
+                  Already registered. <Link to="/login" className="underline">Sign in?</Link>
                 </p>
               )}
               {fieldErrors.email && (
@@ -393,7 +304,7 @@ export default function Signup() {
                   className={`w-full pl-10 pr-12 py-3 bg-white dark:bg-gray-900 border rounded-xl focus:outline-none focus:ring-2 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 ${
                     fieldErrors.password
                       ? 'border-red-300 dark:border-red-700 focus:ring-red-500'
-                      : 'border-gray-300 dark:border-gray-700 focus:ring-indigo-500 focus:border-transparent'
+                      : 'border-gray-300 dark:border-gray-700 focus:ring-primary-500 focus:border-transparent'
                   }`}
                   required
                   minLength={6}
@@ -446,12 +357,12 @@ export default function Signup() {
                   className={`w-full pl-10 pr-10 py-3 bg-white dark:bg-gray-900 border rounded-xl focus:outline-none focus:ring-2 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 ${
                     fieldErrors.confirmPassword
                       ? 'border-red-300 dark:border-red-700 focus:ring-red-500'
-                      : 'border-gray-300 dark:border-gray-700 focus:ring-indigo-500 focus:border-transparent'
+                      : 'border-gray-300 dark:border-gray-700 focus:ring-primary-500 focus:border-transparent'
                   }`}
                   required
                 />
                 {confirmPassword && confirmPassword === password && (
-                  <Check size={18} className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-500" />
+                  <Check size={18} className="absolute right-3 top-1/2 -translate-y-1/2 text-green-500" />
                 )}
               </div>
               {fieldErrors.confirmPassword && (
@@ -468,12 +379,13 @@ export default function Signup() {
               <div className="space-y-2">
                 {roles.map((role) => {
                   const active = selectedRole === role.value;
+                  const Icon = role.icon;
                   return (
                     <label
                       key={role.value}
-                      className={`flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer transition-all ${
+                      className={`flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-primary-600 ${
                         active
-                          ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-900/20 dark:border-indigo-500'
+                          ? 'border-primary-600 bg-primary-50 dark:bg-primary-900/20 dark:border-primary-500'
                           : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 bg-white dark:bg-gray-900'
                       }`}
                     >
@@ -483,16 +395,16 @@ export default function Signup() {
                         value={role.value}
                         checked={active}
                         onChange={() => setSelectedRole(role.value)}
-                        className="sr-only"
+                        className="peer sr-only"
                       />
-                      <div className="text-2xl">{role.icon}</div>
+                      <Icon size={20} className="shrink-0 text-primary-600 dark:text-primary-400" aria-hidden="true" />
                       <div className="flex-1 min-w-0">
                         <p className="font-semibold text-gray-900 dark:text-white text-sm">{role.label}</p>
                         <p className="text-xs text-gray-500 dark:text-gray-400">{role.description}</p>
                       </div>
                       <div
                         className={`w-5 h-5 rounded-full border-2 flex-shrink-0 flex items-center justify-center ${
-                          active ? 'border-indigo-600 bg-indigo-600' : 'border-gray-300 dark:border-gray-600'
+                          active ? 'border-primary-600 bg-primary-600' : 'border-gray-300 dark:border-gray-600'
                         }`}
                       >
                         {active && <div className="w-2 h-2 rounded-full bg-white" />}
@@ -506,17 +418,12 @@ export default function Signup() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 sm:py-3.5 rounded-xl transition-colors shadow-lg shadow-indigo-200 dark:shadow-indigo-900/30 flex items-center justify-center gap-2 text-sm sm:text-base disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full bg-primary-600 hover:bg-primary-700 text-white font-semibold py-3 sm:py-3.5 rounded-xl transition-colors flex items-center justify-center gap-2 text-sm sm:text-base disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? 'Creating account…' : 'Create account'} <ArrowRight size={16} />
             </button>
           </form>
 
-          <p className="text-xs text-center text-gray-500 dark:text-gray-400">
-            By creating an account, you agree to our Terms of Service and Privacy Policy.
-          </p>
-        </div>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

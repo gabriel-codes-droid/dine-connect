@@ -30,13 +30,13 @@ function getStatusColor(status: Order['status']): string {
     case 'cancelled':
       return 'bg-red-50 text-danger';
     case 'placed':
-      return 'bg-blue-50 text-primary';
+      return 'bg-gray-100 text-gray-700';
     case 'confirmed':
-      return 'bg-indigo-50 text-indigo-600';
+      return 'bg-primary-50 text-primary-600';
     case 'preparing':
       return 'bg-amber-50 text-warning';
     case 'out_for_delivery':
-      return 'bg-purple-50 text-purple-600';
+      return 'bg-primary-50 text-primary-600';
     default:
       return 'bg-gray-50 text-gray-600';
   }
@@ -121,7 +121,7 @@ export default function Orders() {
                 {
                   title: 'Loyalty Points',
                   value: loyaltyPoints.toLocaleString(),
-                  icon: <ShoppingBag size={24} className="text-purple-600" />,
+                  icon: <ShoppingBag size={24} className="text-primary-600" />,
                   accent: 'purple',
                 },
               ]);
@@ -171,7 +171,7 @@ export default function Orders() {
                 {
                   title: 'Active Customers',
                   value: activeCustomers.toString(),
-                  icon: <Users size={24} className="text-purple-600" />,
+                  icon: <Users size={24} className="text-primary-600" />,
                   accent: 'purple',
                 },
                 {
@@ -212,7 +212,7 @@ export default function Orders() {
             {
               title: 'Active Customers',
               value: activeCustomers.toString(),
-              icon: <Users size={24} className="text-purple-600" />,
+              icon: <Users size={24} className="text-primary-600" />,
               accent: 'purple',
             },
             {

@@ -43,7 +43,7 @@ function getStatusColor(status: Reservation['status']): string {
     case 'pending':
       return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/20 dark:text-amber-300 dark:border-amber-800';
     case 'confirmed':
-      return 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-900/20 dark:text-indigo-300 dark:border-indigo-800';
+      return 'bg-primary-50 text-primary-700 border-primary-200 dark:bg-primary-900/20 dark:text-primary-300 dark:border-primary-800';
     case 'cancelled':
       return 'bg-red-50 text-red-700 border-red-200 dark:bg-red-900/20 dark:text-red-300 dark:border-red-800';
     default:
@@ -215,7 +215,7 @@ export default function Reservations() {
       title: 'Upcoming',
       value: upcomingReservations.length.toString(),
       icon: <Calendar size={24} className="text-primary" />,
-      bgColor: 'bg-indigo-50 dark:bg-indigo-900/20',
+      bgColor: 'bg-primary-50 dark:bg-primary-900/20',
     },
     {
       title: 'Confirmed',
@@ -232,8 +232,8 @@ export default function Reservations() {
     {
       title: 'Total',
       value: reservations.length.toString(),
-      icon: <Users size={24} className="text-purple-600 dark:text-purple-400" />,
-      bgColor: 'bg-purple-50 dark:bg-purple-900/20',
+      icon: <Users size={24} className="text-primary-600 dark:text-primary-400" />,
+      bgColor: 'bg-primary-50 dark:bg-primary-900/20',
     },
   ];
 
@@ -456,7 +456,7 @@ export default function Reservations() {
                               }
                             }}
                             disabled={actionLoading === res.id}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-indigo-200 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-primary-200 dark:border-primary-800 text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20 transition-colors disabled:opacity-50"
                           >
                             {actionLoading === res.id ? (
                               <Loader2 className="animate-spin" size={14} />

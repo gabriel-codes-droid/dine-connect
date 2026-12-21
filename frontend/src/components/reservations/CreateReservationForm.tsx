@@ -3,6 +3,7 @@ import { Calendar, Clock, Loader2, MapPin, Users } from 'lucide-react';
 import { reservationService, restaurantService } from '../../firebase';
 import type { Restaurant } from '../../data/restaurants';
 import type { Session } from '../../services/auth';
+import { track } from '../../services/analytics';
 
 interface CreateReservationFormProps {
   session: Session;
@@ -95,6 +96,7 @@ export default function CreateReservationForm({ session }: CreateReservationForm
         date,
         time,
       );
+      track('reservation_requested', { restaurant_id: restaurant.id, restaurant_name: restaurant.name, party_size: partySize });
       setFeedback({ type: 'success', message: `Reservation requested at ${restaurant.name} for ${date} at ${time}.` });
     } catch (error) {
       setFeedback({
@@ -108,19 +110,19 @@ export default function CreateReservationForm({ session }: CreateReservationForm
 
   return (
     <section className="bg-white dark:bg-gray-900 rounded-md border border-gray-200 dark:border-gray-800 shadow-sm overflow-hidden">
-      <div className="px-6 py-5 border-b border-gray-200 dark:border-gray-800 bg-[#E8EFE4] dark:bg-[#29352C]">
+      <div className="px-6 py-5 border-b border-gray-200 dark:border-gray-800 bg-primary-50 dark:bg-gray-800">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-secondary dark:text-[#9CAF93] mb-1"><Calendar size={18} /><span className="text-xs font-semibold uppercase tracking-wider">Plan ahead</span></div>
+            <div className="flex items-center gap-2 text-primary dark:text-primary-300 mb-1"><Calendar size={18} /><span className="text-xs font-semibold uppercase tracking-wider">Plan ahead</span></div>
             <h3 className="text-xl font-bold text-gray-900 dark:text-white">Reserve your table</h3>
             <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">Choose the restaurant, date, time, and party size in one place.</p>
           </div>
-          <div className="hidden sm:flex items-center justify-center w-11 h-11 rounded-md bg-white/80 dark:bg-gray-900/70 text-secondary dark:text-[#9CAF93]"><Calendar size={22} /></div>
+          <div className="hidden sm:flex items-center justify-center w-11 h-11 rounded-md bg-white/80 dark:bg-gray-900/70 text-primary dark:text-primary-300"><Calendar size={22} /></div>
         </div>
       </div>
 
       <form onSubmit={handleSubmit} className="p-6 space-y-5">
-        {feedback && <div className={`rounded-md border px-4 py-3 text-sm ${feedback.type === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-900/20 dark:border-emerald-800 dark:text-emerald-300' : 'bg-red-50 border-red-200 text-red-700 dark:bg-red-900/20 dark:border-red-800 dark:text-red-300'}`} role="status">{feedback.message}</div>}
+        {feedback && <div className={`rounded-md border px-4 py-3 text-sm ${feedback.type === 'success' ? 'bg-green-50 border-green-200 text-green-700 dark:bg-green-900/20 dark:border-green-800 dark:text-green-300' : 'bg-red-50 border-red-200 text-red-700 dark:bg-red-900/20 dark:border-red-800 dark:text-red-300'}`} role="status">{feedback.message}</div>}
 
         <div>
           <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2" htmlFor="reservation-restaurant">Restaurant</label>
