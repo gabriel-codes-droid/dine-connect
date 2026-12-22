@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { LayoutGrid, Map, Navigation, Search, X } from 'lucide-react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { LayoutGrid, Loader2, Map, Navigation, Search, X } from 'lucide-react';
 import {
   cuisines,
   priceRanges,
@@ -9,17 +9,18 @@ import {
   type Restaurant,
 } from '../data/restaurants';
 import { restaurantService } from '../firebase';
-import RestaurantMap from '../components/map/RestaurantMap';
 import PublicHeader from '../components/layout/PublicHeader';
 import PublicFooter from '../components/layout/PublicFooter';
 import RestaurantCard, { RestaurantCardSkeleton } from '../components/restaurant/RestaurantCard';
 import { RESTAURANTS_SEO } from '../lib/restaurantSeo';
+import { distanceKm, locate, pinOf, type LatLng } from '../lib/geo';
 import { isOpenNow } from '../lib/hours';
 import { useSeo } from '../lib/useSeo';
 import { track } from '../services/analytics';
 
+const RestaurantMap = lazy(() => import('../components/map/RestaurantMap'));
+
 export default function Restaurants() {
-  const navigate = useNavigate();
   const [params] = useSearchParams();
 
   const [query, setQuery] = useState(() => params.get('q') ?? '');
@@ -28,9 +29,10 @@ export default function Restaurants() {
   );
   const [price, setPrice] = useState<'Any' | PriceRange>('Any');
   const [showOpenOnly, setShowOpenOnly] = useState(false);
-  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [userLocation, setUserLocation] = useState<LatLng | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
-  const [useLocation, setUseLocation] = useState(false);
+  const startNearby = params.get('near') === '1';
+  const [locating, setLocating] = useState(startNearby);
   const [viewMode, setViewMode] = useState<'grid' | 'map'>('grid');
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [loading, setLoading] = useState(true);
@@ -76,45 +78,41 @@ export default function Restaurants() {
     };
   }, []);
 
-  // Calculate distance between two coordinates (Haversine formula)
-  const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
-    const R = 3959; // Earth's radius in miles
-    const dLat = (lat2 - lat1) * (Math.PI / 180);
-    const dLon = (lon2 - lon1) * (Math.PI / 180);
-    const a =
-      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-      Math.cos(lat1 * (Math.PI / 180)) * Math.cos(lat2 * (Math.PI / 180)) *
-      Math.sin(dLon / 2) * Math.sin(dLon / 2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    return R * c;
+  const showNearby = () => {
+    setLocating(true);
+    setLocationError(null);
+    locate()
+      .then((here) => {
+        setUserLocation(here);
+        setViewMode('map');
+      })
+      .catch((err: Error) => setLocationError(err.message))
+      .finally(() => setLocating(false));
   };
 
-  // Get user's current location
-  const getUserLocation = () => {
-    if (!navigator.geolocation) {
-      setLocationError('Geolocation is not supported by your browser');
-      return;
-    }
-
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setUserLocation({
-          lat: position.coords.latitude,
-          lng: position.coords.longitude
-        });
-        setLocationError(null);
-        setUseLocation(true);
-      },
-      (error) => {
-        setLocationError('Unable to retrieve your location. Please enable location services.');
-        console.error('Geolocation error:', error);
-      }
-    );
-  };
+  // "Restaurants near me" on the home page lands here with ?near=1.
+  useEffect(() => {
+    if (!startNearby) return;
+    let active = true;
+    locate()
+      .then((here) => {
+        if (!active) return;
+        setUserLocation(here);
+        setViewMode('map');
+      })
+      .catch((err: Error) => {
+        if (active) setLocationError(err.message);
+      })
+      .finally(() => {
+        if (active) setLocating(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [startNearby]);
 
   const clearLocation = () => {
     setUserLocation(null);
-    setUseLocation(false);
     setLocationError(null);
   };
 
@@ -130,21 +128,20 @@ export default function Restaurants() {
       return true;
     });
 
-    // Sort by distance if location is enabled
-    if (useLocation && userLocation) {
-      results = results
-        .filter(r => r.latitude && r.longitude)
-        .map(r => ({
-          ...r,
-          distance: calculateDistance(userLocation.lat, userLocation.lng, r.latitude!, r.longitude!)
-        }))
-        .sort((a, b) => a.distance - b.distance);
+    // Nearest first. Places without a pin stay in the list, at the end.
+    if (userLocation) {
+      const away = (r: Restaurant) => {
+        const pin = pinOf(r);
+        return pin ? distanceKm(userLocation, pin) : Number.MAX_VALUE;
+      };
+      results = results.sort((a, b) => away(a) - away(b));
     }
 
     return results;
-  }, [query, cuisine, price, showOpenOnly, useLocation, userLocation, restaurants]);
+  }, [query, cuisine, price, showOpenOnly, userLocation, restaurants]);
 
-  const hasFilters = query.trim() !== '' || cuisine !== 'All' || price !== 'Any' || showOpenOnly || useLocation;
+  const hasFilters = query.trim() !== '' || cuisine !== 'All' || price !== 'Any' || showOpenOnly || userLocation !== null;
+  const onMap = filtered.some((r) => pinOf(r));
 
   const clearFilters = () => {
     setQuery('');
@@ -222,14 +219,16 @@ export default function Restaurants() {
               </label>
               <button
                 type="button"
-                onClick={useLocation ? clearLocation : getUserLocation}
-                aria-pressed={useLocation}
+                onClick={userLocation ? clearLocation : showNearby}
+                disabled={locating}
+                aria-pressed={userLocation !== null}
                 data-track="near_me_click"
                 className={`${selectClass} inline-flex items-center gap-2 ${
-                  useLocation ? '!border-primary-600 !text-primary-700 dark:!border-primary-400 dark:!text-primary-300' : ''
+                  userLocation ? '!border-primary-600 !text-primary-700 dark:!border-primary-400 dark:!text-primary-300' : ''
                 }`}
               >
-                {useLocation ? <X size={16} /> : <Navigation size={16} />} Near me
+                {locating ? <Loader2 size={16} className="animate-spin" /> : userLocation ? <X size={16} /> : <Navigation size={16} />}{' '}
+                {locating ? 'Finding you' : 'Near me'}
               </button>
             </div>
             {locationError && (
@@ -276,7 +275,7 @@ export default function Restaurants() {
                 <p className="text-gray-600 dark:text-gray-300" aria-live="polite">
                   <strong className="text-gray-900 dark:text-white">{filtered.length}</strong>{' '}
                   {filtered.length === 1 ? 'restaurant' : 'restaurants'}
-                  {useLocation && ', nearest first'}
+                  {userLocation && onMap && ', nearest first'}
                   {hasFilters && (
                     <button
                       type="button"
@@ -302,32 +301,34 @@ export default function Restaurants() {
                   <h2 className="text-xl font-bold text-gray-900 dark:text-white">Nothing matches those filters</h2>
                   <p className="mt-2 text-gray-600 dark:text-gray-300">Try a different cuisine or a wider price range.</p>
                 </div>
-              ) : viewMode === 'grid' ? (
-                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                  {filtered.map((r) => (
-                    <RestaurantCard
-                      key={r.id}
-                      restaurant={r}
-                      source="restaurants"
-                      distance={
-                        useLocation && userLocation && r.latitude && r.longitude
-                          ? calculateDistance(userLocation.lat, userLocation.lng, r.latitude, r.longitude)
-                          : undefined
-                      }
-                    />
-                  ))}
-                </div>
               ) : (
-                <div className="isolate overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-800">
-                  <RestaurantMap
-                    restaurants={filtered}
-                    userLocation={userLocation}
-                    onRestaurantClick={(restaurant) => {
-                      track('select_restaurant', { label: restaurant.name, source: 'map' });
-                      navigate(`/restaurants/${restaurant.id}`);
-                    }}
-                  />
-                </div>
+                <>
+                  {viewMode === 'map' &&
+                    (onMap ? (
+                      <div className="isolate mb-8 overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-800">
+                        <Suspense fallback={<div className="h-[60vh] min-h-80 animate-pulse bg-gray-200 dark:bg-gray-800" />}>
+                          <RestaurantMap restaurants={filtered} userLocation={userLocation} />
+                        </Suspense>
+                      </div>
+                    ) : (
+                      <p className="mb-8 rounded-xl border border-gray-200 bg-white p-5 text-gray-600 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300">
+                        None of these restaurants have pinned their location yet, so they can't be shown on the map.
+                      </p>
+                    ))}
+                  <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    {filtered.map((r) => {
+                      const pin = pinOf(r);
+                      return (
+                        <RestaurantCard
+                          key={r.id}
+                          restaurant={r}
+                          source="restaurants"
+                          distance={userLocation && pin ? distanceKm(userLocation, pin) : undefined}
+                        />
+                      );
+                    })}
+                  </div>
+                </>
               )}
             </>
           )}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, Search } from 'lucide-react';
+import { ArrowRight, Navigation, Search } from 'lucide-react';
 import type { Restaurant } from '../data/restaurants';
 import { restaurantService } from '../firebase';
 import PublicHeader from '../components/layout/PublicHeader';
@@ -114,6 +114,14 @@ export default function Home() {
                 Search
               </button>
             </form>
+            <Link
+              to="/restaurants?near=1"
+              data-track="near_me_click"
+              data-track-source="home"
+              className="mt-5 inline-flex items-center gap-2 font-semibold text-primary-200 underline-offset-4 hover:text-white hover:underline"
+            >
+              <Navigation size={17} aria-hidden="true" /> Restaurants near me
+            </Link>
           </div>
           <img
             src="/images/site/hero.webp"

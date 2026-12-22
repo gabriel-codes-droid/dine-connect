@@ -6,7 +6,7 @@ export default function ThemeToggle({ className = '' }: { className?: string }) 
   const next = theme === 'dark' ? 'light' : 'dark';
   return (
     <button type="button" onClick={toggleTheme} aria-label={`Switch to ${next} mode`} className={`icon-btn ${className}`}>
-      {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
+      <span key={theme} className="theme-icon">{theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}</span>
     </button>
   );
 }

@@ -1,9 +1,10 @@
 import { toDate } from '../lib/dates';
-import { useState, useEffect } from 'react';
+import { Suspense, lazy, useState, useEffect, useMemo } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import {
   Loader2,
   MapPin,
+  Navigation,
   Phone,
   Clock,
   Star,
@@ -30,9 +31,12 @@ import PublicHeader from '../components/layout/PublicHeader';
 import PublicFooter from '../components/layout/PublicFooter';
 import NotFound from './NotFound';
 import { restaurantJsonLd, restaurantSeo } from '../lib/restaurantSeo';
+import { directionsUrl, pinOf } from '../lib/geo';
 import { isOpenNow } from '../lib/hours';
 import { SITE_URL, useSeo } from '../lib/useSeo';
 import { track } from '../services/analytics';
+
+const RestaurantMap = lazy(() => import('../components/map/RestaurantMap'));
 
 const AVATAR_COLORS = [
   'bg-rose-500', 'bg-amber-500', 'bg-emerald-500', 'bg-teal-500',
@@ -118,6 +122,9 @@ export default function RestaurantDetail() {
   const isFav = isAuthed && savedFav;
 
   const seo = restaurant ? restaurantSeo(restaurant) : { title: 'DineConnect', description: '' };
+  // Same array between renders, so the map does not re-centre itself.
+  const mapped = useMemo(() => (restaurant ? [restaurant] : []), [restaurant]);
+
   useSeo({
     ...seo,
     image: restaurant?.imageUrl,
@@ -230,6 +237,7 @@ export default function RestaurantDetail() {
   if (!restaurant) return <NotFound />;
 
   const r = restaurant;
+  const directions = directionsUrl(r);
   // Open on Mains, or on the first category that has dishes.
   const activeCategory = r.menu.some((m) => m.category === chosenCategory) ? chosenCategory : r.menu[0]?.category;
   const filteredMenu = r.menu.filter((m) => m.category === activeCategory);
@@ -304,6 +312,18 @@ export default function RestaurantDetail() {
               <span className="flex items-center gap-1.5">
                 <MapPin size={16} className="shrink-0" /> {[r.address, r.city].filter(Boolean).join(', ')}
               </span>
+            )}
+            {directions && (
+              <a
+                href={directions}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-track="directions_click"
+                data-track-label={r.name}
+                className="flex items-center gap-1.5 font-semibold text-primary-700 hover:underline dark:text-primary-300"
+              >
+                <Navigation size={16} className="shrink-0" /> Directions
+              </a>
             )}
             {r.phone && (
               <a
@@ -702,6 +722,25 @@ export default function RestaurantDetail() {
                 </>
               )}
             </div>
+
+            {pinOf(r) && directions && (
+              <div className="isolate overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+                <Suspense fallback={<div className="h-56 animate-pulse bg-gray-200 dark:bg-gray-800" />}>
+                  <RestaurantMap restaurants={mapped} single className="h-56" />
+                </Suspense>
+                <a
+                  href={directions}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-track="directions_click"
+                  data-track-label={r.name}
+                  data-track-source="map"
+                  className="flex items-center justify-center gap-2 py-3.5 text-sm font-semibold text-primary-700 hover:bg-gray-50 dark:text-primary-300 dark:hover:bg-gray-800"
+                >
+                  <Navigation size={16} /> Open in Google Maps
+                </a>
+              </div>
+            )}
 
             <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6">
               <h4 className="font-bold text-gray-900 dark:text-white mb-3">Quick info</h4>

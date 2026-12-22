@@ -132,3 +132,59 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Maps */
+.dc-map.leaflet-container {
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.dc-map.leaflet-container a:not([class*='leaflet-']) {
+  color: theme('colors.primary.700');
+}
+
+.dark .dc-map .leaflet-tile-pane {
+  filter: brightness(0.8) saturate(0.75);
+}
+
+/* Curtains drawn across the page while light and dark swap. See lib/curtain.ts. */
+.curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  overflow: hidden;
+}
+
+.curtain > div {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 50.5%;
+  transform: scaleX(0);
+  transform-origin: left;
+  background:
+    linear-gradient(to bottom, rgb(0 0 0 / 0.45), transparent 22%, transparent 70%, rgb(0 0 0 / 0.35)),
+    repeating-linear-gradient(
+      to right,
+      theme('colors.primary.950') 0,
+      theme('colors.primary.700') 2.2vmax,
+      theme('colors.primary.500') 3.4vmax,
+      theme('colors.primary.700') 4.4vmax,
+      theme('colors.primary.950') 6vmax
+    );
+  box-shadow: 0 0 40px rgb(0 0 0 / 0.5);
+}
+
+.curtain > div:last-child {
+  inset: 0 0 0 auto;
+  transform-origin: right;
+}
+
+.theme-icon {
+  animation: theme-icon 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes theme-icon {
+  from {
+    transform: rotate(-90deg) scale(0.5);
+  }
+}

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { preferences } from '../services/preferences';
 import { auth } from '../services/auth';
+import { behindCurtain } from '../lib/curtain';
 import { ThemeContext } from './useTheme';
 import type { Theme } from '../types/theme';
 
@@ -54,7 +55,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark');
+  const toggleTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    void behindCurtain(() => setTheme(next));
+  };
 
   return (
     <ThemeContext.Provider value={{ theme, toggleTheme, setTheme }}>

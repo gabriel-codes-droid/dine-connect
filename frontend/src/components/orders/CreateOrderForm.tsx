@@ -25,7 +25,9 @@ export default function CreateOrderForm({ session }: CreateOrderFormProps) {
       .then((items) => {
         if (cancelled) return;
         setRestaurants(items);
-        if (items.length > 0) setRestaurantId(items[0].id);
+        // Start on a restaurant that has something to order.
+        const first = items.find((item) => item.menu?.length > 0) ?? items[0];
+        if (first) setRestaurantId(first.id);
       })
       .catch(() => {
         if (!cancelled) setFeedback({ type: 'error', message: 'Restaurants could not be loaded.' });

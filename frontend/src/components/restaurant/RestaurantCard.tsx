@@ -1,12 +1,14 @@
 import { MapPin, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { Restaurant } from '../../data/restaurants';
+import { formatDistance } from '../../lib/geo';
 import { isOpenNow } from '../../lib/hours';
 
 interface RestaurantCardProps {
   restaurant: Restaurant;
   /** Where the card is shown, recorded with the click. */
   source: string;
+  /** Kilometres from the visitor. */
   distance?: number;
   large?: boolean;
 }
@@ -58,8 +60,8 @@ export default function RestaurantCard({ restaurant: r, source, distance, large 
         <p className="mt-2 line-clamp-2 text-sm text-gray-600 dark:text-gray-300">{r.tagline}</p>
         <p className="mt-3 flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400">
           <MapPin size={14} className="shrink-0" aria-hidden="true" />
-          <span className="truncate">{r.city}</span>
-          {distance !== undefined && <span className="ml-auto shrink-0">{distance.toFixed(1)} mi</span>}
+          <span className="truncate">{r.city || r.address || 'Address not added yet'}</span>
+          {distance !== undefined && <span className="ml-auto shrink-0">{formatDistance(distance)}</span>}
         </p>
       </div>
     </Link>

@@ -1,5 +1,6 @@
 import { ShoppingCart, Calendar, Users, DollarSign, Loader2, Store } from 'lucide-react';
-import { useState, useEffect, useCallback } from 'react';
+import { Suspense, lazy, useState, useEffect, useCallback } from 'react';
+import toast from 'react-hot-toast';
 import KPICard from '../components/cards/KPICard';
 import { OrdersBarChart, DonutChart } from '../components/charts/Charts';
 import MenuEditor from '../components/restaurant/MenuEditor';
@@ -7,6 +8,10 @@ import { auth } from '../services/auth';
 import { orderService, restaurantService } from '../firebase';
 import type { Order } from '../firebase';
 import type { Restaurant, Cuisine } from '../data/restaurants';
+import { pinOf, type LatLng } from '../lib/geo';
+
+const LocationPicker = lazy(() => import('../components/map/LocationPicker'));
+const pickerFallback = <div className="h-72 animate-pulse rounded-xl bg-gray-200" />;
 
 interface KPIData {
   title: string;
@@ -27,6 +32,7 @@ function CreateRestaurantForm({ ownerId, onCreated }: { ownerId: string; onCreat
   const [cuisine, setCuisine] = useState<Cuisine>('American');
   const [description, setDescription] = useState('');
   const [address, setAddress] = useState('');
+  const [pin, setPin] = useState<LatLng | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,12 +45,12 @@ function CreateRestaurantForm({ ownerId, onCreated }: { ownerId: string; onCreat
     setSaving(true);
     setError(null);
     try {
-      const id = await restaurantService.saveRestaurant({
+      const details = {
         name: name.trim(),
         tagline: '',
         description: description.trim(),
         cuisine,
-        priceRange: '$$',
+        priceRange: '$$' as const,
         rating: 0,
         reviewCount: 0,
         address: address.trim(),
@@ -63,33 +69,11 @@ function CreateRestaurantForm({ ownerId, onCreated }: { ownerId: string; onCreat
         reviews: [],
         openNow: true,
         ownerId,
-      });
-      onCreated({
-        id,
-        name: name.trim(),
-        tagline: '',
-        description: description.trim(),
-        cuisine,
-        priceRange: '$$',
-        rating: 0,
-        reviewCount: 0,
-        address: address.trim(),
-        city: '',
-        phone: '',
-        hours: '',
-        capacity: 0,
-        features: [],
-        heroImage: '',
-        imageUrl: '',
-        accent: 'indigo',
-        coverEmoji: '🍽️',
-        gallery: [],
-        galleryImages: [],
-        menu: [],
-        reviews: [],
-        openNow: true,
-        ownerId,
-      });
+        // Firestore refuses undefined values, so leave the pin out when there is none.
+        ...(pin && { latitude: pin.lat, longitude: pin.lng }),
+      };
+      const id = await restaurantService.saveRestaurant(details);
+      onCreated({ id, ...details });
     } catch (err) {
       console.error('Error creating restaurant:', err);
       setError('Failed to create restaurant. Please try again.');
@@ -106,7 +90,7 @@ function CreateRestaurantForm({ ownerId, onCreated }: { ownerId: string; onCreat
         </div>
         <h2 className="text-xl font-bold text-gray-900">Set up your restaurant</h2>
         <p className="text-gray-500 text-sm mt-1">
-          This only takes a minute — you can fill in the rest later.
+          This only takes a minute. You can move your pin later.
         </p>
       </div>
       <form onSubmit={handleSubmit} className="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
@@ -142,6 +126,13 @@ function CreateRestaurantForm({ ownerId, onCreated }: { ownerId: string; onCreat
           />
         </div>
         <div>
+          <p className="mb-1 text-sm font-medium text-gray-700">Where are you on the map?</p>
+          <p className="mb-3 text-sm text-gray-500">Customers nearby find you by this pin.</p>
+          <Suspense fallback={pickerFallback}>
+            <LocationPicker value={pin} onChange={setPin} address={address} />
+          </Suspense>
+        </div>
+        <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
           <textarea
             value={description}
@@ -164,6 +155,43 @@ function CreateRestaurantForm({ ownerId, onCreated }: { ownerId: string; onCreat
   );
 }
 
+function LocationEditor({ restaurant, onSaved }: { restaurant: Restaurant; onSaved: (r: Restaurant) => void }) {
+  const [address, setAddress] = useState(restaurant.address);
+  const [pin, setPin] = useState<LatLng | null>(() => pinOf(restaurant));
+  const [saving, setSaving] = useState(false);
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const changes = { address: address.trim(), ...(pin && { latitude: pin.lat, longitude: pin.lng }) };
+      await restaurantService.saveRestaurant({ id: restaurant.id, ...changes });
+      onSaved({ ...restaurant, ...changes });
+      toast.success('Location saved');
+    } catch (err) {
+      console.error('Error saving location:', err);
+      toast.error('Your location could not be saved. Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={save} className="max-w-2xl space-y-4 rounded-xl border border-gray-200 bg-white p-6">
+      <label className="block">
+        <span className="mb-1 block text-sm font-medium text-gray-700">Address</span>
+        <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Street, city" className="field h-11 w-full px-3" />
+      </label>
+      <Suspense fallback={pickerFallback}>
+        <LocationPicker value={pin} onChange={setPin} address={address} />
+      </Suspense>
+      <button type="submit" disabled={saving} className="btn action-primary">
+        {saving ? 'Saving' : 'Save location'}
+      </button>
+    </form>
+  );
+}
+
 export default function RestaurantOverview() {
   const [kpiData, setKpiData] = useState<KPIData[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -171,7 +199,7 @@ export default function RestaurantOverview() {
   const [resolvingRestaurant, setResolvingRestaurant] = useState(() => auth.getSession()?.role === 'restaurant-admin');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'overview' | 'menu'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'menu' | 'location'>('overview');
 
   const session = auth.getSession();
   const sessionUid = session?.uid;
@@ -329,6 +357,17 @@ export default function RestaurantOverview() {
         <p className="text-gray-500">Manage your restaurant operations and track performance.</p>
       </div>
 
+      {!pinOf(restaurant) && activeTab !== 'location' && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary-200 bg-primary-50 p-4 dark:border-primary-800 dark:bg-primary-950">
+          <p className="text-sm text-primary-900 dark:text-primary-100">
+            You're not on the map yet, so people nearby can't find you.
+          </p>
+          <button type="button" onClick={() => setActiveTab('location')} className="btn action-primary px-4 py-2">
+            Add your location
+          </button>
+        </div>
+      )}
+
       {/* Tab Navigation */}
       <div className="flex border-b border-gray-200">
         <button
@@ -350,6 +389,16 @@ export default function RestaurantOverview() {
           }`}
         >
           Menu Management
+        </button>
+        <button
+          onClick={() => setActiveTab('location')}
+          className={`px-4 py-2 font-medium transition-colors ${
+            activeTab === 'location'
+              ? 'text-primary border-b-2 border-primary'
+              : 'text-gray-500 hover:text-gray-700'
+          }`}
+        >
+          Location
         </button>
       </div>
 
@@ -436,6 +485,8 @@ export default function RestaurantOverview() {
       {activeTab === 'menu' && (
         <MenuEditor restaurantId={restaurant.id} />
       )}
+
+      {activeTab === 'location' && <LocationEditor restaurant={restaurant} onSaved={setRestaurant} />}
     </div>
   );
 }

@@ -1,95 +1,63 @@
-import { useState, useEffect } from 'react';
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { MapContainer, Marker, Popup, TileLayer } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { Restaurant } from '../../data/restaurants';
-
-// Fix for default marker icons in React Leaflet
-delete (L.Icon.Default.prototype as { _getIconUrl?: unknown })._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png',
-  iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
-  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
-});
+import { directionsUrl, distanceKm, formatDistance, pinOf, type LatLng } from '../../lib/geo';
+import { TILE_CREDIT, TILE_URL, restaurantIcon, youIcon } from './mapParts';
 
 interface RestaurantMapProps {
+  /** Nearest first when userLocation is given. */
   restaurants: Restaurant[];
-  userLocation?: { lat: number; lng: number } | null;
-  onRestaurantClick?: (restaurant: Restaurant) => void;
+  userLocation?: LatLng | null;
+  className?: string;
+  /** One restaurant on its own page: no links back to itself, and scrolling moves the page. */
+  single?: boolean;
 }
 
-export default function RestaurantMap({ restaurants, userLocation, onRestaurantClick }: RestaurantMapProps) {
+export default function RestaurantMap({ restaurants, userLocation, className = 'h-[60vh] min-h-80', single = false }: RestaurantMapProps) {
   const [map, setMap] = useState<L.Map | null>(null);
 
-  // Center map on user location or first restaurant
-  const center = userLocation 
-    ? [userLocation.lat, userLocation.lng] 
-    : restaurants.length > 0 && restaurants[0].latitude && restaurants[0].longitude
-    ? [restaurants[0].latitude, restaurants[0].longitude]
-    : [40.7128, -74.0060]; // Default to NYC
-
-  // Fit bounds when restaurants or user location changes
   useEffect(() => {
-    if (map) {
-      const bounds = L.latLngBounds(
-        restaurants
-          .filter(r => r.latitude && r.longitude)
-          .map(r => [r.latitude!, r.longitude!])
-      );
-      
-      if (userLocation) {
-        bounds.extend([userLocation.lat, userLocation.lng]);
-      }
-      
-      if (bounds.isValid()) {
-        map.fitBounds(bounds, { padding: [50, 50] });
-      }
-    }
+    if (!map) return;
+    const pins = restaurants.map(pinOf).filter((p) => p !== null);
+    // Around the visitor, frame the closest few rather than every pin in the world.
+    const framed = userLocation ? [userLocation, ...pins.slice(0, 5)] : pins;
+    if (framed.length > 0) map.fitBounds(L.latLngBounds(framed), { padding: [50, 50], maxZoom: 16 });
   }, [map, restaurants, userLocation]);
 
   return (
-    <MapContainer
-      center={center as L.LatLngExpression}
-      zoom={13}
-      style={{ height: '400px', width: '100%' }}
-      ref={setMap}
-    >
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
-      
-      {/* User location marker */}
+    <MapContainer center={[0, 20]} zoom={2} scrollWheelZoom={!single} className={`dc-map w-full ${className}`} ref={setMap}>
+      <TileLayer attribution={TILE_CREDIT} url={TILE_URL} maxZoom={19} />
       {userLocation && (
-        <Marker position={[userLocation.lat, userLocation.lng]}>
+        <Marker position={userLocation} icon={youIcon} title="You are here">
           <Popup>You are here</Popup>
         </Marker>
       )}
-      
-      {/* Restaurant markers */}
-      {restaurants
-        .filter(r => r.latitude && r.longitude)
-        .map((restaurant) => (
-          <Marker
-            key={restaurant.id}
-            position={[restaurant.latitude!, restaurant.longitude!]}
-            eventHandlers={{
-              click: () => onRestaurantClick?.(restaurant),
-            }}
-          >
+      {restaurants.map((r) => {
+        const pin = pinOf(r);
+        if (!pin) return null;
+        if (single) return <Marker key={r.id} position={pin} icon={restaurantIcon} title={r.name} interactive={false} />;
+        return (
+          <Marker key={r.id} position={pin} icon={restaurantIcon} title={r.name} alt={r.name}>
             <Popup>
-              <div className="p-2">
-                <h3 className="font-bold text-lg">{restaurant.name}</h3>
-                <p className="text-sm text-gray-600">{restaurant.cuisine}</p>
-                <p className="text-sm text-gray-600">{restaurant.address}</p>
-                <p className="text-sm font-semibold mt-2">
-                  Rating: {restaurant.rating} ⭐
-                </p>
-                <p className="text-sm">{restaurant.priceRange}</p>
-              </div>
+              <strong className="block text-base leading-tight">{r.name}</strong>
+              <span className="mt-1 block">
+                {[r.cuisine, r.priceRange, userLocation && formatDistance(distanceKm(userLocation, pin))].filter(Boolean).join(' · ')}
+              </span>
+              <span className="mt-3 flex gap-4 font-semibold">
+                <Link to={`/restaurants/${r.id}`} data-track="select_restaurant" data-track-label={r.name} data-track-source="map">
+                  View and book
+                </Link>
+                <a href={directionsUrl(r) ?? undefined} target="_blank" rel="noopener noreferrer" data-track="directions_click" data-track-label={r.name} data-track-source="map">
+                  Directions
+                </a>
+              </span>
             </Popup>
           </Marker>
-        ))}
+        );
+      })}
     </MapContainer>
   );
 }
