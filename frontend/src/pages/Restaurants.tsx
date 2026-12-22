@@ -151,6 +151,14 @@ export default function Restaurants() {
     clearLocation();
   };
 
+  const map = (
+    <div className="isolate overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-800">
+      <Suspense fallback={<div className="h-[60vh] min-h-80 animate-pulse bg-gray-200 dark:bg-gray-800" />}>
+        <RestaurantMap restaurants={filtered} userLocation={userLocation} />
+      </Suspense>
+    </div>
+  );
+
   const selectClass = 'field h-11 px-3 font-medium';
   const viewClass = (mode: 'grid' | 'map') =>
     `inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition-colors ${
@@ -255,19 +263,22 @@ export default function Restaurants() {
               ))}
             </div>
           ) : restaurants.length === 0 ? (
-            <div className="mx-auto max-w-lg py-16 text-center">
-              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">No restaurants listed yet</h2>
-              <p className="mt-3 text-gray-600 dark:text-gray-300">
-                New places will show up here as they join. If you run one, you can add it now.
-              </p>
-              <Link
-                to="/signup?role=restaurant-admin"
-                data-track="owner_signup_click"
-                data-track-source="restaurants_empty"
-                className="btn action-primary mt-6"
-              >
-                List your restaurant
-              </Link>
+            <div>
+              {map}
+              <div className="mx-auto max-w-lg pb-6 pt-10 text-center">
+                <h2 className="text-2xl font-bold text-gray-900 dark:text-white">No restaurants listed yet</h2>
+                <p className="mt-3 text-gray-600 dark:text-gray-300">
+                  New places will be pinned on this map as they join. If you run one, you can add it now.
+                </p>
+                <Link
+                  to="/signup?role=restaurant-admin"
+                  data-track="owner_signup_click"
+                  data-track-source="restaurants_empty"
+                  className="btn action-primary mt-6"
+                >
+                  List your restaurant
+                </Link>
+              </div>
             </div>
           ) : (
             <>
@@ -303,18 +314,16 @@ export default function Restaurants() {
                 </div>
               ) : (
                 <>
-                  {viewMode === 'map' &&
-                    (onMap ? (
-                      <div className="isolate mb-8 overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-800">
-                        <Suspense fallback={<div className="h-[60vh] min-h-80 animate-pulse bg-gray-200 dark:bg-gray-800" />}>
-                          <RestaurantMap restaurants={filtered} userLocation={userLocation} />
-                        </Suspense>
-                      </div>
-                    ) : (
-                      <p className="mb-8 rounded-xl border border-gray-200 bg-white p-5 text-gray-600 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300">
-                        None of these restaurants have pinned their location yet, so they can't be shown on the map.
-                      </p>
-                    ))}
+                  {viewMode === 'map' && (
+                    <div className="mb-8">
+                      {map}
+                      {!onMap && (
+                        <p className="mt-3 text-gray-600 dark:text-gray-300">
+                          None of these restaurants have pinned their location yet.
+                        </p>
+                      )}
+                    </div>
+                  )}
                   <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                     {filtered.map((r) => {
                       const pin = pinOf(r);

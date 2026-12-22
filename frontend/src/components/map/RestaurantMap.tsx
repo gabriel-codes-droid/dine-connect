@@ -24,7 +24,7 @@ export default function RestaurantMap({ restaurants, userLocation, className = '
     const pins = restaurants.map(pinOf).filter((p) => p !== null);
     // Around the visitor, frame the closest few rather than every pin in the world.
     const framed = userLocation ? [userLocation, ...pins.slice(0, 5)] : pins;
-    if (framed.length > 0) map.fitBounds(L.latLngBounds(framed), { padding: [50, 50], maxZoom: 16 });
+    if (framed.length > 0) map.fitBounds(L.latLngBounds(framed), { padding: [50, 50], maxZoom: 15 });
   }, [map, restaurants, userLocation]);
 
   return (
