@@ -15,6 +15,7 @@ import {
 import type { UserRole } from '../../types';
 import { auth } from '../../services/auth';
 import AuthShell from '../../components/layout/AuthShell';
+import { behindCurtain } from '../../lib/curtain';
 import { track } from '../../services/analytics';
 
 const roles: { value: Exclude<UserRole, 'super-admin'>; label: string; description: string; icon: LucideIcon }[] = [
@@ -107,7 +108,10 @@ export default function Signup() {
       const session = await auth.signup({ username: username.trim(), email: email.trim(), password, role: selectedRole });
       track('sign_up', { method: 'password', role: session.role });
       // Always trust the role returned by the server, not the picker
-      navigate(roleRoutes[session.role], { replace: true });
+      void behindCurtain(() => navigate(roleRoutes[session.role], { replace: true }), {
+        title: `Welcome, ${session.username}`,
+        text: session.role === 'restaurant-admin' ? "Let's get your restaurant on the map." : 'Your table is waiting.',
+      });
     } catch (err) {
       const reason = (err as Error).message || 'Signup failed. Please try again.';
       setError(reason);

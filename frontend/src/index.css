@@ -174,7 +174,7 @@
   box-shadow: 0 0 40px rgb(0 0 0 / 0.5);
 }
 
-.curtain > div:last-child {
+.curtain > div:nth-child(2) {
   inset: 0 0 0 auto;
   transform-origin: right;
 }
@@ -186,5 +186,138 @@
 @keyframes theme-icon {
   from {
     transform: rotate(-90deg) scale(0.5);
+  }
+}
+
+/* Sign in and sign up open like a menu. See AuthShell. */
+.menu-face {
+  backface-visibility: hidden;
+}
+
+.menu-back {
+  pointer-events: none;
+  transform: rotateY(180deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .menu-cover {
+    transform-style: preserve-3d;
+    transform-origin: right center;
+    animation: menu-open 1s cubic-bezier(0.6, 0, 0.2, 1) backwards;
+  }
+
+  .menu-photo {
+    animation: menu-photo 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+
+  .auth-rise > :not(form),
+  .auth-rise > form > * {
+    animation: auth-rise 0.55s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation-delay: calc(var(--auth-start, 0s) + var(--i, 0) * 60ms);
+  }
+
+  .auth-rise > form > :nth-child(1) {
+    --i: 2;
+  }
+
+  .auth-rise > form > :nth-child(2) {
+    --i: 3;
+  }
+
+  .auth-rise > form > :nth-child(3) {
+    --i: 4;
+  }
+
+  .auth-rise > form > :nth-child(4) {
+    --i: 5;
+  }
+
+  .auth-rise > form > :nth-child(n + 5) {
+    --i: 6;
+  }
+
+  /* On wide screens the form waits for the cover to clear it. */
+  @media (min-width: 1024px) {
+    .auth-rise {
+      --auth-start: 0.42s;
+    }
+  }
+}
+
+@keyframes menu-open {
+  from {
+    transform: perspective(2400px) rotateY(180deg);
+  }
+
+  to {
+    transform: perspective(2400px) rotateY(0deg);
+  }
+}
+
+@keyframes menu-photo {
+  from {
+    transform: scale(1.15);
+  }
+}
+
+@keyframes auth-rise {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+
+/* Greeting shown on the closed curtains after signing in or up. */
+.curtain > section {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 1.5rem;
+  background: radial-gradient(closest-side, rgb(20 6 15 / 0.85), rgb(20 6 15 / 0.5) 60%, transparent);
+  color: theme('colors.primary.100');
+  font-size: 1.125rem;
+  text-align: center;
+  animation: curtain-greet 0.25s ease-out;
+}
+
+.curtain svg {
+  width: 11rem;
+  overflow: visible;
+  color: theme('colors.primary.200');
+}
+
+.curtain-title {
+  max-width: 90vw;
+  margin-top: 0.75rem;
+  color: #fff;
+  font-size: clamp(1.75rem, 5vw, 3rem);
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.curtain section p {
+  animation: auth-rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.3s backwards;
+}
+
+.curtain-dome {
+  transform-box: fill-box;
+  transform-origin: right bottom;
+  animation: dome-lift 0.75s cubic-bezier(0.3, 1.3, 0.5, 1) 0.2s both;
+}
+
+@keyframes dome-lift {
+  to {
+    transform: translateY(-14px) rotate(14deg);
+  }
+}
+
+@keyframes curtain-greet {
+  from {
+    opacity: 0;
   }
 }

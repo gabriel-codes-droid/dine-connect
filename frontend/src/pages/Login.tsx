@@ -6,6 +6,7 @@ import { auth } from '../services/auth';
 import { preferences } from '../services/preferences';
 import { useTheme } from '../context/useTheme';
 import AuthShell from '../components/layout/AuthShell';
+import { behindCurtain } from '../lib/curtain';
 import { track } from '../services/analytics';
 
 // Sign-in form lets the user pick which dashboard to land in for UX.
@@ -48,9 +49,14 @@ export default function Login() {
       const session = await auth.login({ email, password, role: selectedRole });
       track('login', { method: 'password', role: session.role });
       const dbTheme = await preferences.getTheme();
-      if (dbTheme) setTheme(dbTheme);
-      // Always navigate to the dashboard that matches the server's role
-      navigate(roleRoutes[session.role], { replace: true });
+      void behindCurtain(
+        () => {
+          if (dbTheme) setTheme(dbTheme);
+          // Always navigate to the dashboard that matches the server's role
+          navigate(roleRoutes[session.role], { replace: true });
+        },
+        { title: `Welcome back, ${session.username}`, text: 'Everything is where you left it.' },
+      );
     } catch (err) {
       setError((err as Error).message || 'Login failed. Please try again.');
       setLoading(false);
