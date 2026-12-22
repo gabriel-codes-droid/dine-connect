@@ -1,3 +1,4 @@
+import { toDate } from '../lib/dates';
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { AlertCircle, FileText, Loader2, Send, ShieldCheck } from 'lucide-react';
@@ -23,9 +24,8 @@ const STATUS_LABELS: Record<ReportStatus, string> = {
 };
 
 function formatDate(value: IssueReport['createdAt']): string {
-  if (!value) return 'Date unavailable';
-  const date = typeof (value as any).toDate === 'function' ? (value as any).toDate() : new Date(value as any);
-  if (Number.isNaN(date.getTime())) return 'Date unavailable';
+  const date = toDate(value);
+  if (!date) return 'Date unavailable';
   return new Intl.DateTimeFormat('en-US', {
     month: 'short',
     day: 'numeric',
@@ -160,16 +160,12 @@ export default function Reports() {
   const sessionUid = session?.uid;
   const sessionRole = session?.role;
   const [reports, setReports] = useState<IssueReport[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => Boolean(auth.getSession()));
   const [error, setError] = useState<string | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!sessionUid || !sessionRole) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
+    if (!sessionUid || !sessionRole) return;
     const unsubscribe = reportService.subscribeToReports(sessionRole === 'super-admin' ? null : sessionUid, (nextReports) => {
       setReports(nextReports);
       setLoading(false);

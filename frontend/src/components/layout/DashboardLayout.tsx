@@ -7,6 +7,7 @@ import type { UserRole } from '../../types';
 import { auth } from '../../services/auth';
 import { reportService } from '../../firebase';
 import type { IssueReport } from '../../firebase';
+import { toDate } from '../../lib/dates';
 import { useSeo } from '../../lib/useSeo';
 
 interface DashboardLayoutProps {
@@ -16,11 +17,8 @@ interface DashboardLayoutProps {
   title?: string;
 }
 
-function reportTime(value: IssueReport['createdAt']): number {
-  if (!value) return 0;
-  if (typeof (value as any).toMillis === 'function') return (value as any).toMillis();
-  const date = value instanceof Date ? value : new Date(value as any);
-  return Number.isNaN(date.getTime()) ? 0 : date.getTime();
+function reportTime(value: IssueReport['createdAt'] | null): number {
+  return toDate(value)?.getTime() ?? 0;
 }
 
 export default function DashboardLayout({
@@ -35,14 +33,11 @@ export default function DashboardLayout({
   const location = useLocation();
 
   useEffect(() => {
-    if (userRole !== 'restaurant-admin' || !sessionUid) {
-      setUnreadReports(0);
-      return;
-    }
+    // Only super-admins may read other people's reports.
+    if (userRole !== 'super-admin' || !sessionUid) return;
 
     if (location.pathname === '/reports') {
       reportService.markSeen(sessionUid);
-      setUnreadReports(0);
       return;
     }
 
@@ -58,6 +53,8 @@ export default function DashboardLayout({
     return () => unsubscribe();
   }, [location.pathname, sessionUid, userRole]);
 
+  const visibleUnread = userRole === 'super-admin' && location.pathname !== '/reports' ? unreadReports : 0;
+
   const handleReportsOpened = () => {
     if (sessionUid) {
       reportService.markSeen(sessionUid);
@@ -68,7 +65,7 @@ export default function DashboardLayout({
   return (
     <div className="min-h-screen bg-ivory text-gray-900 transition-colors dark:bg-dark-bg dark:text-gray-100">
       <div className="flex min-h-screen min-w-0">
-        <Sidebar userRole={userRole} unreadReports={unreadReports} onReportsOpened={handleReportsOpened} />
+        <Sidebar userRole={userRole} unreadReports={visibleUnread} onReportsOpened={handleReportsOpened} />
         <div className="flex min-w-0 flex-1 flex-col">
           <Navbar userName={userName} userRole={userRole} title={title} />
           <main className="min-w-0 flex-1">

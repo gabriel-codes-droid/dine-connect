@@ -59,7 +59,7 @@ function formatStatus(status: Reservation['status']): string {
 
 export default function Reservations() {
   const [reservations, setReservations] = useState<Reservation[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => Boolean(auth.getSession()));
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<'upcoming' | 'past' | 'all'>('upcoming');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
@@ -72,10 +72,7 @@ export default function Reservations() {
 
   // --- Data loading --------------------------------------------------------
   useEffect(() => {
-    if (!sessionAuthenticated) {
-      setLoading(false);
-      return;
-    }
+    if (!sessionAuthenticated) return;
 
     let unsubscribe: (() => void) | null = null;
 

@@ -2,6 +2,7 @@ import {
   confirmPasswordReset,
   onAuthStateChanged,
   createUserWithEmailAndPassword,
+  deleteUser,
   reload,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
@@ -32,6 +33,9 @@ export interface Session {
   authenticated: boolean;
   profilePicture?: string | null;
 }
+
+// While a sign-up is saving its profile, the auth listener waits, so it cannot create a default one first.
+let signupInProgress: Promise<unknown> | null = null;
 
 const validRoles: UserRole[] = ['customer', 'restaurant-admin', 'super-admin'];
 
@@ -125,18 +129,6 @@ function firebaseErrorMessage(error: unknown): string {
 }
 
 export const auth = {
-  async checkEmail(_email: string): Promise<{ exists: boolean }> {
-    // Firebase Auth intentionally does not expose account existence to unauthenticated callers.
-    return { exists: false };
-  },
-
-  async checkUsername(username: string): Promise<{ exists: boolean }> {
-    const cleanUsername = username.trim();
-    if (!cleanUsername || !db) return { exists: false };
-    const snapshot = await getDoc(doc(db, 'usernames', cleanUsername));
-    return { exists: snapshot.exists() };
-  },
-
   async signup(input: {
     username: string;
     email: string;
@@ -154,16 +146,20 @@ export const auth = {
 
     const firebase = requireFirebaseAuth();
     const firestore = requireFirestore();
+    let createdUser: FirebaseUser | null = null;
+    let finishSignup = () => {};
+    signupInProgress = new Promise<void>((resolve) => { finishSignup = resolve; });
     try {
+      const credential = await createUserWithEmailAndPassword(firebase, email, input.password);
+      createdUser = credential.user;
+
+      // The database rules only let signed-in users look up usernames, so this check comes after the account exists.
       const usernameRef = doc(firestore, 'usernames', username);
       const usernameSnapshot = await getDoc(usernameRef);
       if (usernameSnapshot.exists()) {
-        const duplicate = new Error('That username is already taken.') as Error & { field?: string };
-        duplicate.field = 'username';
-        throw duplicate;
+        throw Object.assign(new Error('That username is already taken.'), { field: 'username' });
       }
 
-      const credential = await createUserWithEmailAndPassword(firebase, email, input.password);
       await updateProfile(credential.user, { displayName: username });
       const role: UserRole = input.role === 'restaurant-admin' ? input.role : 'customer';
       await setDoc(doc(firestore, 'users', credential.user.uid), {
@@ -178,11 +174,15 @@ export const auth = {
       await setDoc(usernameRef, { uid: credential.user.uid, createdAt: serverTimestamp() });
       return sessionFromFirebaseUser(credential.user, { username, email, role });
     } catch (error) {
-      const wrapped = error as Error & { field?: string };
-      if (!wrapped.field && (error as { code?: string })?.code === 'auth/email-already-in-use') {
-        wrapped.field = 'email';
-      }
-      throw new Error(firebaseErrorMessage(wrapped), { cause: wrapped });
+      // Undo the half-made account so the same email can be used to try again.
+      if (createdUser) await deleteUser(createdUser).catch(() => undefined);
+      const { code, field } = error as { code?: string; field?: string };
+      throw Object.assign(new Error(firebaseErrorMessage(error), { cause: error }), {
+        field: code === 'auth/email-already-in-use' ? 'email' : field,
+      });
+    } finally {
+      signupInProgress = null;
+      finishSignup();
     }
   },
 
@@ -224,6 +224,10 @@ export const auth = {
     }
 
     return onAuthStateChanged(firebaseAuth, async (user) => {
+      if (signupInProgress) {
+        await signupInProgress;
+        if (firebaseAuth?.currentUser?.uid !== user?.uid) return;
+      }
       if (!user) {
         // Firebase reports no current user. This can be a genuine sign-out,
         // but it can also fire this way on the very first auth check in a
@@ -302,7 +306,7 @@ export const auth = {
     }
   },
 
-  async confirmEmailChange(_code: string): Promise<{ email: string }> {
+  async confirmEmailChange(): Promise<{ email: string }> {
     const firebase = requireFirebaseAuth();
     const currentUser = firebase.currentUser;
     if (!currentUser) throw new Error('Please sign in again before confirming your email.');
@@ -325,7 +329,7 @@ export const auth = {
     return { email: refreshedEmail };
   },
 
-  async updateProfilePicture(_dataUrl: string): Promise<void> {
+  async updateProfilePicture(): Promise<void> {
     // Firebase Storage is not enabled for this project (requires Blaze plan)
     // Profile picture upload is disabled for free tier deployment
     throw new Error('Profile picture upload is currently disabled. Firebase Storage requires the Blaze plan (billing enabled). Please contact the administrator to enable this feature.');

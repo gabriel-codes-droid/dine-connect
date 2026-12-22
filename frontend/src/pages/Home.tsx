@@ -5,6 +5,7 @@ import type { Restaurant } from '../data/restaurants';
 import { restaurantService } from '../firebase';
 import PublicHeader from '../components/layout/PublicHeader';
 import PublicFooter from '../components/layout/PublicFooter';
+import TableSetting from '../components/brand/TableSetting';
 import RestaurantCard, { RestaurantCardSkeleton } from '../components/restaurant/RestaurantCard';
 import { HOME_SEO, siteJsonLd } from '../lib/restaurantSeo';
 import { SITE_URL, useSeo } from '../lib/useSeo';
@@ -83,12 +84,14 @@ export default function Home() {
 
       <main>
         {/* Hero */}
-        <section className="mx-auto grid max-w-7xl items-center gap-8 px-4 pb-12 pt-8 sm:px-6 lg:grid-cols-[6fr_7fr] lg:gap-14 lg:pb-20 lg:pt-14">
+        <div className="relative overflow-hidden bg-primary-900 text-white">
+        <TableSetting className="-left-40 -top-16 w-[56rem] max-w-none text-primary-800 lg:-left-24 lg:-top-10 lg:w-[68rem]" />
+        <section className="relative mx-auto grid max-w-7xl items-center gap-8 px-4 pb-12 pt-8 sm:px-6 lg:grid-cols-[6fr_7fr] lg:gap-14 lg:pb-20 lg:pt-14">
           <div className="animate-slide-up">
-            <h1 className="text-4xl font-bold leading-[1.05] text-gray-900 dark:text-white sm:text-5xl lg:text-6xl">
+            <h1 className="text-4xl font-bold leading-[1.05] text-white sm:text-5xl lg:text-6xl">
               Find your table for tonight
             </h1>
-            <p className="mt-5 max-w-md text-lg text-gray-600 dark:text-gray-300">
+            <p className="mt-5 max-w-md text-lg text-primary-100">
               Browse local restaurants, read the menu, and request a table online.
             </p>
             <form onSubmit={handleSearch} role="search" className="mt-8 flex max-w-lg gap-2">
@@ -107,7 +110,7 @@ export default function Home() {
                   className="field h-12 w-full pl-10 pr-3 !text-base"
                 />
               </label>
-              <button type="submit" className="btn action-primary h-12">
+              <button type="submit" className="btn h-12 bg-primary-200 text-primary-950 hover:bg-white">
                 Search
               </button>
             </form>
@@ -124,8 +127,8 @@ export default function Home() {
 
         {/* Cuisines */}
         {cuisineTiles.length > 2 && (
-          <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-white sm:text-3xl">What are you in the mood for?</h2>
+          <section className="relative mx-auto max-w-7xl px-4 pb-16 sm:px-6">
+            <h2 className="text-2xl font-bold text-white sm:text-3xl">What are you in the mood for?</h2>
             <ul className="-mx-4 mt-6 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pb-3 sm:-mx-6 sm:scroll-px-6 sm:px-6">
               {cuisineTiles.map((r) => (
                 <li key={r.cuisine} className="w-36 shrink-0 snap-start sm:w-44">
@@ -136,7 +139,7 @@ export default function Home() {
                     data-track-source="home"
                     className="group block"
                   >
-                    <span className="block aspect-square overflow-hidden rounded-2xl bg-gray-200 dark:bg-gray-800">
+                    <span className="block aspect-square overflow-hidden rounded-2xl bg-primary-800">
                       <img
                         src={r.imageUrl}
                         alt=""
@@ -144,7 +147,7 @@ export default function Home() {
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                       />
                     </span>
-                    <span className="mt-2 block font-semibold text-gray-900 group-hover:text-primary-700 dark:text-white dark:group-hover:text-primary-300">
+                    <span className="mt-2 block font-semibold text-white group-hover:text-primary-200">
                       {r.cuisine}
                     </span>
                   </Link>
@@ -153,6 +156,7 @@ export default function Home() {
             </ul>
           </section>
         )}
+        </div>
 
         {/* Featured */}
         {(loading || featured.length > 0) && (

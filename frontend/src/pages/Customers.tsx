@@ -61,16 +61,15 @@ function buildCustomerRows(orders: Order[]): CustomerRow[] {
 export default function Customers() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [ownedRestaurants, setOwnedRestaurants] = useState<Restaurant[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => Boolean(auth.getSession()));
   const [error, setError] = useState<string | null>(null);
 
   const session = auth.getSession();
+  const uid = session?.uid;
+  const role = session?.role;
 
   useEffect(() => {
-    if (!session?.authenticated) {
-      setLoading(false);
-      return;
-    }
+    if (!uid) return;
 
     let cancelled = false;
 
@@ -79,22 +78,21 @@ export default function Customers() {
         setLoading(true);
         setError(null);
 
-        if (session.role === 'super-admin') {
+        if (role === 'super-admin') {
           // Super-admin: customers from every order on the platform
           const all = await orderService.getAllOrders();
           if (!cancelled) setOrders(all);
-        } else if (session.role === 'restaurant-admin') {
+        } else if (role === 'restaurant-admin') {
           // Restaurant-admin: customers who ordered from THEIR restaurant only
-          const owned = await restaurantService.getRestaurantsByOwner(session.uid);
+          const owned = await restaurantService.getRestaurantsByOwner(uid);
           if (!cancelled) setOwnedRestaurants(owned);
           if (owned.length === 0) {
             if (!cancelled) setOrders([]);
             return;
           }
-          const ownedIds = new Set(owned.map((r) => r.id));
-          const all = await orderService.getAllOrders();
-          const filtered = all.filter((o) => ownedIds.has(o.restaurantId));
-          if (!cancelled) setOrders(filtered);
+          // Owners may only read their own restaurants' orders, so ask for exactly those.
+          const perRestaurant = await Promise.all(owned.map((r) => orderService.getRestaurantOrders(r.id)));
+          if (!cancelled) setOrders(perRestaurant.flat());
         } else {
           if (!cancelled) setError('Access denied.');
         }
@@ -109,7 +107,7 @@ export default function Customers() {
     return () => {
       cancelled = true;
     };
-  }, [session?.authenticated, session?.role, session?.username]);
+  }, [uid, role]);
 
   // Not logged in
   if (!session?.authenticated) {

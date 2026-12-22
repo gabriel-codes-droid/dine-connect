@@ -168,13 +168,14 @@ export default function RestaurantOverview() {
   const [kpiData, setKpiData] = useState<KPIData[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
-  const [resolvingRestaurant, setResolvingRestaurant] = useState(true);
+  const [resolvingRestaurant, setResolvingRestaurant] = useState(() => auth.getSession()?.role === 'restaurant-admin');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'overview' | 'menu'>('overview');
 
   const session = auth.getSession();
   const sessionUid = session?.uid;
+  const sessionRole = session?.role;
 
   // Compute chart data from orders
   const dailyOrdersData = (() => {
@@ -206,10 +207,7 @@ export default function RestaurantOverview() {
 
   // Step 1: find the restaurant owned by this admin (or none yet)
   useEffect(() => {
-    if (!sessionUid || !session || session.role !== 'restaurant-admin') {
-      setResolvingRestaurant(false);
-      return;
-    }
+    if (!sessionUid || sessionRole !== 'restaurant-admin') return;
     let cancelled = false;
     (async () => {
       try {
@@ -227,18 +225,14 @@ export default function RestaurantOverview() {
       }
     })();
     return () => { cancelled = true; };
-  }, [sessionUid, session?.role]);
+  }, [sessionUid, sessionRole]);
 
   const handleCreated = useCallback((r: Restaurant) => setRestaurant(r), []);
 
   // Step 2: once we know the restaurant, subscribe to its real orders
   useEffect(() => {
-    if (!restaurant) {
-      setLoading(false);
-      return;
-    }
+    if (!restaurant) return;
 
-    setLoading(true);
     const safetyTimeout = setTimeout(() => setLoading(false), 8000);
     const unsubscribe = orderService.subscribeToRestaurantOrders(
       restaurant.id,
@@ -317,7 +311,7 @@ export default function RestaurantOverview() {
   }
 
   if (!restaurant) {
-    return <CreateRestaurantForm ownerId={session.username} onCreated={handleCreated} />;
+    return <CreateRestaurantForm ownerId={session.uid} onCreated={handleCreated} />;
   }
 
   if (loading) {

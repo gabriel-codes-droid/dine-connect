@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
@@ -10,7 +10,6 @@ import {
   Store,
   User as UserIcon,
   UtensilsCrossed,
-  X,
   type LucideIcon,
 } from 'lucide-react';
 import type { UserRole } from '../../types';
@@ -63,48 +62,9 @@ export default function Signup() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
-  const [emailStatus, setEmailStatus] = useState<'unknown' | 'checking' | 'available' | 'taken'>('unknown');
-  const [usernameStatus, setUsernameStatus] = useState<'unknown' | 'checking' | 'available' | 'taken'>('unknown');
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
-
-  // debounced live availability checks
-  useEffect(() => {
-    const trimmed = email.trim();
-    if (!trimmed || !validateEmail(trimmed)) {
-      setEmailStatus('unknown');
-      return;
-    }
-    setEmailStatus('checking');
-    const t = setTimeout(async () => {
-      try {
-        const { exists } = await auth.checkEmail(trimmed);
-        setEmailStatus(exists ? 'taken' : 'available');
-      } catch {
-        setEmailStatus('unknown');
-      }
-    }, 500);
-    return () => clearTimeout(t);
-  }, [email]);
-
-  useEffect(() => {
-    const trimmed = username.trim();
-    if (!trimmed || trimmed.length < 3) {
-      setUsernameStatus('unknown');
-      return;
-    }
-    setUsernameStatus('checking');
-    const t = setTimeout(async () => {
-      try {
-        const { exists } = await auth.checkUsername(trimmed);
-        setUsernameStatus(exists ? 'taken' : 'available');
-      } catch {
-        setUsernameStatus('unknown');
-      }
-    }, 500);
-    return () => clearTimeout(t);
-  }, [username]);
 
   const strength = useMemo(() => passwordStrength(password), [password]);
 
@@ -142,11 +102,6 @@ export default function Signup() {
       setError('Passwords do not match');
       return;
     }
-    if (emailStatus === 'taken' || usernameStatus === 'taken') {
-      setError('That ' + (emailStatus === 'taken' ? 'email' : 'username') + ' is already taken');
-      return;
-    }
-
     setLoading(true);
     try {
       const session = await auth.signup({ username: username.trim(), email: email.trim(), password, role: selectedRole });
@@ -159,8 +114,6 @@ export default function Signup() {
       const field = (err as Error & { field?: string }).field;
       if (field === 'email' || field === 'username') {
         setFieldErrors({ [field]: reason });
-        if (field === 'email') setEmailStatus('taken');
-        if (field === 'username') setUsernameStatus('taken');
       }
       setLoading(false);
     }
@@ -212,7 +165,7 @@ export default function Signup() {
                   pattern="[a-zA-Z0-9]{3,30}"
                   title="Letters and numbers only (3-30 characters)"
                   className={`w-full pl-10 pr-10 py-3 bg-white dark:bg-gray-900 border rounded-xl focus:outline-none focus:ring-2 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 ${
-                    fieldErrors.username || usernameStatus === 'taken'
+                    fieldErrors.username
                       ? 'border-red-300 dark:border-red-700 focus:ring-red-500'
                       : 'border-gray-300 dark:border-gray-700 focus:ring-primary-500 focus:border-transparent'
                   }`}
@@ -220,24 +173,7 @@ export default function Signup() {
                   minLength={3}
                   maxLength={30}
                 />
-                {usernameStatus === 'available' && (
-                  <Check size={18} className="absolute right-3 top-1/2 -translate-y-1/2 text-green-500" />
-                )}
-                {usernameStatus === 'taken' && (
-                  <X size={18} className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500" />
-                )}
               </div>
-              {usernameStatus === 'checking' && (
-                <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">Checking availability…</p>
-              )}
-              {usernameStatus === 'available' && (
-                <p className="mt-1.5 text-xs text-green-600 dark:text-green-400">Username available</p>
-              )}
-              {usernameStatus === 'taken' && (
-                <p className="mt-1.5 text-xs text-red-600 dark:text-red-400">
-                  Already taken. <Link to="/login" className="underline">Sign in?</Link>
-                </p>
-              )}
               {fieldErrors.username && (
                 <p className="mt-1.5 text-xs text-red-600 dark:text-red-400" role="alert">
                   {fieldErrors.username}
@@ -258,30 +194,13 @@ export default function Signup() {
                   placeholder="you@example.com"
                   autoComplete="email"
                   className={`w-full pl-10 pr-10 py-3 bg-white dark:bg-gray-900 border rounded-xl focus:outline-none focus:ring-2 text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 ${
-                    fieldErrors.email || emailStatus === 'taken'
+                    fieldErrors.email
                       ? 'border-red-300 dark:border-red-700 focus:ring-red-500'
                       : 'border-gray-300 dark:border-gray-700 focus:ring-primary-500 focus:border-transparent'
                   }`}
                   required
                 />
-                {emailStatus === 'available' && (
-                  <Check size={18} className="absolute right-3 top-1/2 -translate-y-1/2 text-green-500" />
-                )}
-                {emailStatus === 'taken' && (
-                  <X size={18} className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500" />
-                )}
               </div>
-              {emailStatus === 'checking' && (
-                <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">Checking availability…</p>
-              )}
-              {emailStatus === 'available' && (
-                <p className="mt-1.5 text-xs text-green-600 dark:text-green-400">Email available</p>
-              )}
-              {emailStatus === 'taken' && (
-                <p className="mt-1.5 text-xs text-red-600 dark:text-red-400">
-                  Already registered. <Link to="/login" className="underline">Sign in?</Link>
-                </p>
-              )}
               {fieldErrors.email && (
                 <p className="mt-1.5 text-xs text-red-600 dark:text-red-400" role="alert">
                   {fieldErrors.email}

@@ -108,31 +108,3 @@ export function DonutChart({ data, height = 240 }: { data: DonutSlice[]; height?
     </ResponsiveContainer>
   );
 }
-
-// Default demo data — used when an admin page doesn't pass anything
-export const defaultRevenue: RevenuePoint[] = [
-  { label: 'Mon', revenue: 4200, commission: 320 },
-  { label: 'Tue', revenue: 5100, commission: 410 },
-  { label: 'Wed', revenue: 4800, commission: 380 },
-  { label: 'Thu', revenue: 6300, commission: 510 },
-  { label: 'Fri', revenue: 8100, commission: 690 },
-  { label: 'Sat', revenue: 9600, commission: 820 },
-  { label: 'Sun', revenue: 7800, commission: 640 },
-];
-
-export const defaultOrders: OrderRow[] = [
-  { label: 'Mon', orders: 220 },
-  { label: 'Tue', orders: 280 },
-  { label: 'Wed', orders: 260 },
-  { label: 'Thu', orders: 340 },
-  { label: 'Fri', orders: 410 },
-  { label: 'Sat', orders: 480 },
-  { label: 'Sun', orders: 390 },
-];
-
-export const defaultOrderMix: DonutSlice[] = [
-  { name: 'Dine-in', value: 48, color: '#8A2F61' },
-  { name: 'Takeaway', value: 24, color: '#CF83AB' },
-  { name: 'Delivery', value: 20, color: '#D39A3A' },
-  { name: 'Catering', value: 8, color: '#6C6874' },
-];

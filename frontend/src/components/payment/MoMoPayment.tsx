@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CreditCard, Smartphone, QrCode, ExternalLink, Loader2 } from 'lucide-react';
-import { momoService, type MoMoPaymentRequest } from '../../services/momo/momoService';
+import { momoService, type MoMoPaymentRequest, type MoMoPaymentResponse } from '../../services/momo/momoService';
 
 interface MoMoPaymentProps {
   amount: number;
@@ -19,7 +19,7 @@ export default function MoMoPayment({
   onError,
 }: MoMoPaymentProps) {
   const [loading, setLoading] = useState(false);
-  const [paymentData, setPaymentData] = useState<any>(null);
+  const [paymentData, setPaymentData] = useState<MoMoPaymentResponse | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<'app' | 'qr'>('app');
 
   const handlePayment = async () => {

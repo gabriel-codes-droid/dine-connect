@@ -94,7 +94,8 @@ export default function CreateOrderForm({ session }: CreateOrderFormProps) {
         paymentStatus: 'pending',
         paymentMethod: 'cash',
         deliveryAddress: deliveryAddress.trim(),
-        specialInstructions: specialInstructions.trim() || undefined,
+        // Firestore rejects undefined, so leave the field out when it is empty.
+        ...(specialInstructions.trim() ? { specialInstructions: specialInstructions.trim() } : {}),
       });
       track('order_placed', { restaurant_id: restaurant.id, restaurant_name: restaurant.name, value: total, currency: 'USD' });
       setQuantities({});

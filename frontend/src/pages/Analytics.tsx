@@ -300,6 +300,7 @@ function RestaurantOwnerAnalytics({ ownerId }: RestaurantOwnerAnalyticsProps) {
         if (!cancelled) setError('Unable to load orders for this restaurant.');
       }
     })();
+    return () => { cancelled = true; };
   }, [activeRestaurantId]);
 
   if (loading && restaurants.length === 0) {
@@ -463,14 +464,11 @@ function RestaurantOwnerAnalytics({ ownerId }: RestaurantOwnerAnalyticsProps) {
 function SuperAdminAnalytics() {
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => auth.getSession()?.role === 'super-admin');
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (auth.getSession()?.role !== 'super-admin') {
-      setLoading(false);
-      return;
-    }
+    if (auth.getSession()?.role !== 'super-admin') return;
     let cancelled = false;
     (async () => {
       try {
@@ -704,14 +702,14 @@ export default function Analytics() {
     case 'customer':
       return (
         <DashboardLayout userRole={session.role} userName={session.username} title="Analytics">
-          <CustomerAnalytics uid={session.username} />
+          <CustomerAnalytics uid={session.uid} />
         </DashboardLayout>
       );
 
     case 'restaurant-admin':
       return (
         <DashboardLayout userRole={session.role} userName={session.username} title="Analytics">
-          <RestaurantOwnerAnalytics ownerId={session.username} />
+          <RestaurantOwnerAnalytics ownerId={session.uid} />
         </DashboardLayout>
       );
 

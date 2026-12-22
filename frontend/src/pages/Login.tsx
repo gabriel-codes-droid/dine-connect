@@ -4,7 +4,7 @@ import { ArrowRight, Eye, EyeOff, Lock, Mail, ShieldCheck, Store, UtensilsCrosse
 import type { UserRole } from '../types';
 import { auth } from '../services/auth';
 import { preferences } from '../services/preferences';
-import { useTheme } from '../context/ThemeContext';
+import { useTheme } from '../context/useTheme';
 import AuthShell from '../components/layout/AuthShell';
 import { track } from '../services/analytics';
 

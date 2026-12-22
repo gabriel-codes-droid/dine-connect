@@ -84,7 +84,7 @@ export class MoMoService {
   /**
    * Check transaction status
    */
-  async checkTransactionStatus(orderId: string): Promise<any> {
+  async checkTransactionStatus(orderId: string): Promise<unknown> {
     const params = {
       partnerCode: this.config.partnerCode,
       accessKey: this.config.accessKey,
@@ -125,7 +125,7 @@ export class MoMoService {
     orderId: string,
     amount: number,
     transId: string
-  ): Promise<any> {
+  ): Promise<unknown> {
     const params = {
       partnerCode: this.config.partnerCode,
       accessKey: this.config.accessKey,

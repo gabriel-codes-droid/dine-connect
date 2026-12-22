@@ -140,7 +140,7 @@ export const restaurantService = {
     }
   },
 
-  // Get restaurant(s) owned by a given restaurant-admin (by username)
+  // Get restaurant(s) owned by a given restaurant-admin (by user ID)
   async getRestaurantsByOwner(ownerId: string): Promise<Restaurant[]> {
     if (!db) {
       return [];
@@ -418,15 +418,8 @@ export const favoriteService = {
 
   // Check if restaurant is favorite
   async isFavorite(customerId: string, restaurantId: string): Promise<boolean> {
-    if (!db) return false;
-    try {
-      const favoriteRef = doc(db, 'favorites', `${customerId}_${restaurantId}`);
-      const snapshot = await withTimeout(getDoc(favoriteRef));
-      return snapshot.exists();
-    } catch (err) {
-      console.warn('[Firestore] isFavorite failed:', err);
-      return false;
-    }
+    // Reading a missing favorite directly is refused by the rules, so look in the customer's own list.
+    return (await this.getCustomerFavorites(customerId)).includes(restaurantId);
   },
 };
 

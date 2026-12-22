@@ -51,16 +51,14 @@ function formatRelativeTime(date: Date): string {
 export default function AdminOverview() {
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => auth.getSession()?.role === 'super-admin');
   const [error, setError] = useState<string | null>(null);
 
   const session = auth.getSession();
+  const role = session?.role;
 
   useEffect(() => {
-    if (!session || session.role !== 'super-admin') {
-      setLoading(false);
-      return;
-    }
+    if (role !== 'super-admin') return;
     let cancelled = false;
     (async () => {
       try {
@@ -82,7 +80,7 @@ export default function AdminOverview() {
       }
     })();
     return () => { cancelled = true; };
-  }, [session]);
+  }, [role]);
 
   if (!session || session.role !== 'super-admin') {
     return (

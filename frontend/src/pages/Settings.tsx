@@ -5,7 +5,7 @@ import DashboardLayout from '../components/layout/DashboardLayout';
 import DashboardPageHeader from '../components/layout/DashboardPageHeader';
 
 import { auth } from '../services/auth';
-import { useTheme } from '../context/ThemeContext';
+import { useTheme } from '../context/useTheme';
 import { orderService, restaurantService, favoriteService } from '../firebase';
 import type { Restaurant } from '../data/restaurants';
 import type { UserRole } from '../types';
@@ -46,6 +46,7 @@ export default function Settings() {
   }, [session?.authenticated, navigate]);
 
   const role = session?.role as UserRole | undefined;
+  const uid = session?.uid;
 
   // Email verification state
   const [verificationStep, setVerificationStep] = useState<'idle' | 'code-sent' | 'confirmed'>('idle');
@@ -79,17 +80,17 @@ export default function Settings() {
   const [superLoading, setSuperLoading] = useState(false);
 
   useEffect(() => {
-    if (role !== 'customer' || !session) return;
+    if (role !== 'customer' || !uid) return;
     let cancelled = false;
     (async () => {
       setCustomerLoading(true);
       try {
-        const orders = await orderService.getCustomerOrders(session.uid);
+        const orders = await orderService.getCustomerOrders(uid);
         const deliveredTotal = orders
           .filter((o) => o.status === 'delivered')
           .reduce((sum, o) => sum + o.total, 0);
         if (!cancelled) setLoyaltyPoints(Math.floor(deliveredTotal * 10));
-        const favs = await favoriteService.getCustomerFavorites(session.uid);
+        const favs = await favoriteService.getCustomerFavorites(uid);
         if (!cancelled) setFavoriteCount(favs.length);
       } catch (err) {
         console.error('Error loading customer data:', err);
@@ -98,15 +99,15 @@ export default function Settings() {
       }
     })();
     return () => { cancelled = true; };
-  }, [role, session?.username]);
+  }, [role, uid]);
 
   useEffect(() => {
-    if (role !== 'restaurant-admin' || !session) return;
+    if (role !== 'restaurant-admin' || !uid) return;
     let cancelled = false;
     (async () => {
       setAdminLoading(true);
       try {
-        const restaurants = await restaurantService.getRestaurantsByOwner(session.uid);
+        const restaurants = await restaurantService.getRestaurantsByOwner(uid);
         if (!cancelled) {
           setAdminRestaurant(restaurants.length > 0 ? restaurants[0] : null);
         }
@@ -117,7 +118,7 @@ export default function Settings() {
       }
     })();
     return () => { cancelled = true; };
-  }, [role, session?.username]);
+  }, [role, uid]);
 
   useEffect(() => {
     if (role !== 'super-admin') return;
@@ -250,8 +251,8 @@ export default function Settings() {
                       await auth.sendVerificationCode(newEmail);
                       setVerificationStep('code-sent');
                       setEmailSuccess('Verification code sent to your new email');
-                    } catch (err: any) {
-                      setEmailError(err.message || 'Failed to send code');
+                    } catch (err) {
+                      setEmailError((err instanceof Error && err.message) || 'Failed to send code');
                     } finally {
                       setEmailLoading(false);
                     }
@@ -277,12 +278,12 @@ export default function Settings() {
                     onClick={async () => {
                       setEmailError(null); setEmailSuccess(null); setEmailLoading(true);
                       try {
-                        const result = await auth.confirmEmailChange('');
+                        const result = await auth.confirmEmailChange();
                         setVerificationStep('confirmed');
                         setEmailSuccess(result.email);
                         setNewEmail('');
-                      } catch (err: any) {
-                        setEmailError(err.message || 'The email is not verified yet.');
+                      } catch (err) {
+                        setEmailError((err instanceof Error && err.message) || 'The email is not verified yet.');
                       } finally {
                         setEmailLoading(false);
                       }
@@ -371,12 +372,12 @@ export default function Settings() {
                   setPictureLoading(true);
                   try {
                     const compressedImage = await compressImage(pictureFile);
-                    await auth.updateProfilePicture(compressedImage);
+                    await auth.updateProfilePicture();
                     setPictureUrl(compressedImage);
                     setPictureFile(null);
                     setPictureSuccess('Profile picture uploaded successfully.');
-                  } catch (err: any) {
-                    setPictureSuccess(err?.message || 'Could not upload the profile picture.');
+                  } catch (err) {
+                    setPictureSuccess((err instanceof Error && err.message) || 'Could not upload the profile picture.');
                   } finally {
                     setPictureLoading(false);
                   }
@@ -536,8 +537,8 @@ export default function Settings() {
                           await auth.forgotPassword(resetEmail.trim());
                           setResetSuccess('Password reset link sent to your email. Check your inbox and follow the instructions.');
                           setResetEmail('');
-                        } catch (err: any) {
-                          setResetError(err.message || 'Failed to send reset link');
+                        } catch (err) {
+                          setResetError((err instanceof Error && err.message) || 'Failed to send reset link');
                         } finally {
                           setResetLoading(false);
                         }

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Plus, Edit2, Trash2, X, Loader2, Upload } from 'lucide-react';
 import { db, menuService } from '../../firebase';
 import type { MenuItem } from '../../data/restaurants';
@@ -19,13 +19,8 @@ export default function MenuEditor({ restaurantId }: MenuEditorProps) {
 
   const session = auth.getSession();
 
-  useEffect(() => {
-    loadMenuItems();
-  }, [restaurantId]);
-
-  async function loadMenuItems() {
+  const loadMenuItems = useCallback(async () => {
     try {
-      setLoading(true);
       if (!db) {
         setMenuItems([]);
         return;
@@ -37,7 +32,11 @@ export default function MenuEditor({ restaurantId }: MenuEditorProps) {
     } finally {
       setLoading(false);
     }
-  }
+  }, [restaurantId]);
+
+  useEffect(() => {
+    void (async () => { await loadMenuItems(); })();
+  }, [loadMenuItems]);
 
   async function handleSave(item: Partial<MenuItem>) {
     if (!db) {

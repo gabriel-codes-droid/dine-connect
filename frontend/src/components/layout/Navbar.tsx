@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import type { UserRole } from '../../types';
 import { auth } from '../../services/auth';
-import { useTheme } from '../../context/ThemeContext';
+import { useTheme } from '../../context/useTheme';
 
 interface NavbarProps {
   userName?: string;

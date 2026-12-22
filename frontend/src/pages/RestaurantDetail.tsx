@@ -1,3 +1,4 @@
+import { toDate } from '../lib/dates';
 import { useState, useEffect } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import {
@@ -42,12 +43,8 @@ const avatarColorFor = (seed: string) =>
   AVATAR_COLORS[Math.abs([...seed].reduce((a, c) => a + c.charCodeAt(0), 0)) % AVATAR_COLORS.length];
 
 const formatReviewDate = (ts: Timestamp | Date | string | undefined) => {
-  if (!ts) return '';
-  let d: Date;
-  if (ts instanceof Date) d = ts;
-  else if (typeof (ts as any).toDate === 'function') d = (ts as Timestamp).toDate();
-  else d = new Date(ts as any);
-  if (Number.isNaN(d.getTime())) return '';
+  const d = toDate(ts);
+  if (!d) return '';
   const now = new Date();
   const diff = Math.floor((now.getTime() - d.getTime()) / 86400000);
   if (diff < 1) return 'Today';
@@ -100,7 +97,7 @@ export default function RestaurantDetail() {
   const [formAuthor, setFormAuthor] = useState(() => auth.getSession()?.username || '');
   const [submitting, setSubmitting] = useState(false);
 
-  const [activeCategory, setActiveCategory] = useState<MenuCategory>('Mains');
+  const [chosenCategory, setActiveCategory] = useState<MenuCategory>('Mains');
   const [activeImage, setActiveImage] = useState(0);
   const [partySize, setPartySize] = useState(2);
   const [time, setTime] = useState('19:00');
@@ -112,11 +109,13 @@ export default function RestaurantDetail() {
   const [reserved, setReserved] = useState(false);
   const [reservationError, setReservationError] = useState('');
 
-  const [isFav, setIsFav] = useState(false);
+  const [savedFav, setIsFav] = useState(false);
   const [favLoading, setFavLoading] = useState(false);
 
   const session = auth.getSession();
   const isAuthed = !!session?.authenticated;
+  const sessionUid = session?.uid;
+  const isFav = isAuthed && savedFav;
 
   const seo = restaurant ? restaurantSeo(restaurant) : { title: 'DineConnect', description: '' };
   useSeo({
@@ -163,21 +162,14 @@ export default function RestaurantDetail() {
 
   // --- Favorite status ---
   useEffect(() => {
-    if (!isAuthed || !id) {
-      setIsFav(false);
-      return;
-    }
+    if (!sessionUid || !id) return;
     let active = true;
-    if (!id) {
-      setIsFav(false);
-      return;
-    }
     favoriteService
-      .isFavorite(session.uid, id)
+      .isFavorite(sessionUid, id)
       .then((v) => { if (active) setIsFav(v); })
       .catch(() => { if (active) setIsFav(false); });
     return () => { active = false; };
-  }, [id, isAuthed, session?.uid]);
+  }, [id, sessionUid]);
 
   const handleToggleFavorite = async () => {
     if (!isAuthed) {
@@ -238,6 +230,8 @@ export default function RestaurantDetail() {
   if (!restaurant) return <NotFound />;
 
   const r = restaurant;
+  // Open on Mains, or on the first category that has dishes.
+  const activeCategory = r.menu.some((m) => m.category === chosenCategory) ? chosenCategory : r.menu[0]?.category;
   const filteredMenu = r.menu.filter((m) => m.category === activeCategory);
   const timeSlots = buildTimeSlots(r.hours);
   const openNow = isOpenNow(r.hours);
@@ -248,25 +242,35 @@ export default function RestaurantDetail() {
       {/* Hero */}
       <section className="border-b border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900/40">
         <div className="mx-auto max-w-7xl px-4 pb-8 pt-6 sm:px-6">
-          <img
-            src={r.imageUrl}
-            alt={r.name}
-            className="h-56 w-full rounded-2xl bg-gray-200 object-cover dark:bg-gray-800 sm:h-80 lg:h-96"
-          />
+          {r.imageUrl ? (
+            <img
+              src={r.imageUrl}
+              alt={r.name}
+              className="h-56 w-full rounded-2xl bg-gray-200 object-cover dark:bg-gray-800 sm:h-80 lg:h-96"
+            />
+          ) : (
+            <div aria-hidden="true" className="flex h-40 items-end overflow-hidden rounded-2xl bg-primary-900 px-6 sm:h-56 sm:px-10">
+              <span className="-mb-3 truncate text-7xl font-extrabold leading-none tracking-tight text-primary-300 sm:-mb-6 sm:text-[9rem]">
+                {r.cuisine}
+              </span>
+            </div>
+          )}
           <div className="mt-6 flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
               <h1 className="text-3xl font-bold text-gray-900 dark:text-white sm:text-5xl">{r.name}</h1>
               <p className="mt-2 max-w-2xl text-lg text-gray-600 dark:text-gray-300">{r.tagline}</p>
               <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-gray-600 dark:text-gray-300">
-                <span
-                  className={`badge ${
-                    openNow
-                      ? 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300'
-                      : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300'
-                  }`}
-                >
-                  {openNow ? 'Open now' : 'Closed'}
-                </span>
+                {r.hours && (
+                  <span
+                    className={`badge ${
+                      openNow
+                        ? 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300'
+                        : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300'
+                    }`}
+                  >
+                    {openNow ? 'Open now' : 'Closed'}
+                  </span>
+                )}
                 {r.rating > 0 && (
                   <span className="flex items-center gap-1.5">
                     <Star size={16} className="fill-amber-400 text-amber-400" aria-hidden="true" />
@@ -296,9 +300,11 @@ export default function RestaurantDetail() {
             </div>
           </div>
           <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-600 dark:text-gray-300">
-            <span className="flex items-center gap-1.5">
-              <MapPin size={16} className="shrink-0" /> {[r.address, r.city].filter(Boolean).join(', ')}
-            </span>
+            {(r.address || r.city) && (
+              <span className="flex items-center gap-1.5">
+                <MapPin size={16} className="shrink-0" /> {[r.address, r.city].filter(Boolean).join(', ')}
+              </span>
+            )}
             {r.phone && (
               <a
                 href={`tel:${r.phone.replace(/[^+\d]/g, '')}`}
@@ -309,9 +315,11 @@ export default function RestaurantDetail() {
                 <Phone size={16} className="shrink-0" /> {r.phone}
               </a>
             )}
-            <span className="flex items-center gap-1.5">
-              <Clock size={16} className="shrink-0" /> {r.hours}
-            </span>
+            {r.hours && (
+              <span className="flex items-center gap-1.5">
+                <Clock size={16} className="shrink-0" /> {r.hours}
+              </span>
+            )}
           </div>
         </div>
       </section>
@@ -636,7 +644,7 @@ export default function RestaurantDetail() {
                             {partySize}
                           </div>
                           <button
-                            onClick={() => setPartySize(Math.min(Math.max(r.capacity, 1), partySize + 1))}
+                            onClick={() => setPartySize(Math.min(r.capacity || 20, partySize + 1))}
                             className="px-3 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-300"
                             type="button"
                             aria-label="Increase party size"
@@ -706,14 +714,18 @@ export default function RestaurantDetail() {
                   <dt className="text-gray-500 dark:text-gray-400">Price range</dt>
                   <dd className="font-medium text-gray-900 dark:text-white">{r.priceRange}</dd>
                 </div>
-                <div className="flex justify-between">
-                  <dt className="text-gray-500 dark:text-gray-400">Capacity</dt>
-                  <dd className="font-medium text-gray-900 dark:text-white">{r.capacity} guests</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-gray-500 dark:text-gray-400">Phone</dt>
-                  <dd className="font-medium text-gray-900 dark:text-white">{r.phone}</dd>
-                </div>
+                {r.capacity > 0 && (
+                  <div className="flex justify-between">
+                    <dt className="text-gray-500 dark:text-gray-400">Capacity</dt>
+                    <dd className="font-medium text-gray-900 dark:text-white">{r.capacity} guests</dd>
+                  </div>
+                )}
+                {r.phone && (
+                  <div className="flex justify-between">
+                    <dt className="text-gray-500 dark:text-gray-400">Phone</dt>
+                    <dd className="font-medium text-gray-900 dark:text-white">{r.phone}</dd>
+                  </div>
+                )}
               </dl>
             </div>
           </div>
@@ -785,8 +797,8 @@ export default function RestaurantDetail() {
                     setFormComment('');
                     setShowReviewForm(false);
                     toast.success('Review posted — thank you!');
-                  } catch (e: any) {
-                    toast.error(e.message || 'Could not submit review.');
+                  } catch (e) {
+                    toast.error(e instanceof Error ? e.message : 'Could not submit review.');
                   } finally {
                     setSubmitting(false);
                   }

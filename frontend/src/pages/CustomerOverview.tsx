@@ -1,3 +1,4 @@
+import { toDate, type DateLike } from '../lib/dates';
 import { ShoppingBag, Heart, Clock, Star, Loader2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
@@ -20,8 +21,7 @@ interface KPIData {
 export default function CustomerOverview() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [favoriteCount, setFavoriteCount] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(() => Boolean(auth.getSession()));
 
   const session = auth.getSession();
   // Safe string primitive extraction to prevent object reference loops
@@ -30,13 +30,7 @@ export default function CustomerOverview() {
 
   // 1. Manage real-time orders subscription
   useEffect(() => {
-    if (!uid) {
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    setError(null);
+    if (!uid) return;
 
     const unsubscribeOrders = orderService.subscribeToCustomerOrders(
       uid,
@@ -125,9 +119,9 @@ export default function CustomerOverview() {
     ).join(' ');
   };
 
-  const formatDate = (timestamp: any) => {
-    if (!timestamp) return 'Unknown';
-    const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+  const formatDate = (timestamp: DateLike) => {
+    const date = toDate(timestamp);
+    if (!date) return 'Unknown';
     return new Intl.DateTimeFormat('en-US', {
       month: 'short',
       day: 'numeric',
@@ -167,11 +161,6 @@ export default function CustomerOverview() {
         </div>
       )}
 
-      {error && (
-        <div className="rounded-md border border-red-200 bg-red-50 p-4 dark:border-red-800 dark:bg-red-900/20">
-          <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
-        </div>
-      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
         {kpiData.map((kpi) => (

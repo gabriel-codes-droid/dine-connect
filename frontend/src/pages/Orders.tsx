@@ -1,3 +1,4 @@
+import { toDate, type DateLike } from '../lib/dates';
 import { ShoppingBag, ShoppingCart, Users, DollarSign, Clock, Loader2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
@@ -48,9 +49,9 @@ function formatStatus(status: Order['status']): string {
   ).join(' ');
 }
 
-function formatDate(timestamp: any): string {
-  if (!timestamp) return 'Unknown';
-  const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+function formatDate(timestamp: DateLike): string {
+  const date = toDate(timestamp);
+  if (!date) return 'Unknown';
   return new Intl.DateTimeFormat('en-US', {
     month: 'short',
     day: 'numeric',
@@ -66,30 +67,29 @@ function formatItems(items: Order['items']): string {
 export default function Orders() {
   const [kpiData, setKpiData] = useState<KPIData[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => Boolean(auth.getSession()));
   const [error, setError] = useState<string | null>(null);
 
   const session = auth.getSession();
+  const uid = session?.uid;
+  const role = session?.role;
 
   useEffect(() => {
-    if (!session?.authenticated) {
-      setLoading(false);
-      return;
-    }
+    if (!uid || !role) return;
 
     let unsubscribeOrders: (() => void) | null = null;
 
     async function loadOrders() {
-      if (!session) return;
+      if (!uid) return;
 
       try {
         setLoading(true);
         setError(null);
 
-        if (session.role === 'customer') {
+        if (role === 'customer') {
           // Customer: show own orders
           unsubscribeOrders = orderService.subscribeToCustomerOrders(
-            session.uid,
+            uid,
             (customerOrders) => {
               setOrders(customerOrders);
 
@@ -128,9 +128,9 @@ export default function Orders() {
               setLoading(false);
             }
           );
-        } else if (session.role === 'restaurant-admin') {
+        } else if (role === 'restaurant-admin') {
           // Restaurant-admin: resolve restaurant first, then subscribe
-          const owned = await restaurantService.getRestaurantsByOwner(session.uid);
+          const owned = await restaurantService.getRestaurantsByOwner(uid);
           if (!owned || owned.length === 0) {
             setError('No restaurant found. Please create one first.');
             setLoading(false);
@@ -184,7 +184,7 @@ export default function Orders() {
               setLoading(false);
             }
           );
-        } else if (session.role === 'super-admin') {
+        } else if (role === 'super-admin') {
           // Super-admin: fetch all orders
           const allOrders = await orderService.getAllOrders();
           setOrders(allOrders);
@@ -238,7 +238,7 @@ export default function Orders() {
         unsubscribeOrders();
       }
     };
-  }, [session?.uid, session?.username, session?.role]);
+  }, [uid, role]);
 
   // Redirect if not authenticated or wrong role for this page
   if (!session?.authenticated) {

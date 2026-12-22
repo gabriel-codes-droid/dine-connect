@@ -1,17 +1,8 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { preferences } from '../services/preferences';
 import { auth } from '../services/auth';
+import { ThemeContext } from './useTheme';
 import type { Theme } from '../types/theme';
-
-export type { Theme };
-
-interface ThemeContextValue {
-  theme: Theme;
-  toggleTheme: () => void;
-  setTheme: (t: Theme) => void;
-}
-
-const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
 function getOsTheme(): Theme {
   if (typeof window === 'undefined') return 'light';
@@ -70,16 +61,4 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       {children}
     </ThemeContext.Provider>
   );
-}
-
-export function useTheme(): ThemeContextValue {
-  const ctx = useContext(ThemeContext);
-  if (!ctx) {
-    return {
-      theme: 'light',
-      toggleTheme: () => {},
-      setTheme: () => {},
-    };
-  }
-  return ctx;
 }

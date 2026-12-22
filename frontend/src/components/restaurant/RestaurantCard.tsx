@@ -20,14 +20,18 @@ export default function RestaurantCard({ restaurant: r, source, distance, large 
       data-track-source={source}
       className="group flex h-full flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white transition-shadow hover:shadow-card dark:border-gray-800 dark:bg-gray-900"
     >
-      <div className={`relative overflow-hidden bg-gray-200 dark:bg-gray-800 ${large ? 'min-h-64 flex-1' : 'aspect-[3/2]'}`}>
-        {r.imageUrl && (
+      <div className={`relative overflow-hidden ${r.imageUrl ? 'bg-gray-200 dark:bg-gray-800' : 'bg-primary-900'} ${large ? 'min-h-64 flex-1' : 'aspect-[3/2]'}`}>
+        {r.imageUrl ? (
           <img
             src={r.imageUrl}
             alt={r.name}
             loading="lazy"
             className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
+        ) : (
+          <span aria-hidden="true" className="absolute -bottom-3 left-4 text-7xl font-extrabold leading-none tracking-tight text-primary-300">
+            {r.cuisine}
+          </span>
         )}
         {isOpenNow(r.hours) && (
           <span className="badge absolute left-3 top-3 bg-gray-950/80 text-white">
