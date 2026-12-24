@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Navbar from './Navbar';
+import ConfirmEmailNotice from './ConfirmEmailNotice';
 import type { UserRole } from '../../types';
 import { auth } from '../../services/auth';
 import { reportService } from '../../firebase';
@@ -69,7 +70,10 @@ export default function DashboardLayout({
         <div className="flex min-w-0 flex-1 flex-col">
           <Navbar userName={userName} userRole={userRole} title={title} />
           <main className="min-w-0 flex-1">
-            <div className="p-4 pb-10 sm:p-6 sm:pb-12">{children}</div>
+            <div className="p-4 pb-10 sm:p-6 sm:pb-12">
+              <ConfirmEmailNotice />
+              {children}
+            </div>
           </main>
         </div>
       </div>

@@ -4,6 +4,7 @@ import {
   createUserWithEmailAndPassword,
   deleteUser,
   reload,
+  sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
@@ -128,6 +129,10 @@ function firebaseErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Authentication request failed.';
 }
 
+function sendConfirmation(user: FirebaseUser) {
+  return sendEmailVerification(user, { url: `${window.location.origin}/login?email=confirmed` });
+}
+
 export const auth = {
   async signup(input: {
     username: string;
@@ -172,6 +177,8 @@ export const auth = {
         updatedAt: serverTimestamp(),
       });
       await setDoc(usernameRef, { uid: credential.user.uid, createdAt: serverTimestamp() });
+      // The account is ready either way; the dashboard offers to send the link again.
+      void sendConfirmation(credential.user).catch((error) => console.warn('Confirmation email not sent:', error));
       return sessionFromFirebaseUser(credential.user, { username, email, role });
     } catch (error) {
       // Undo the half-made account so the same email can be used to try again.
@@ -254,13 +261,43 @@ export const auth = {
     }, () => callback(this.getSession()));
   },
 
+  async sendConfirmationEmail(): Promise<void> {
+    const currentUser = requireFirebaseAuth().currentUser;
+    if (!currentUser) throw new Error('Please sign in again first.');
+    try {
+      await sendConfirmation(currentUser);
+    } catch (error) {
+      throw new Error(firebaseErrorMessage(error), { cause: error });
+    }
+  },
+
+  /** Reports the signed-in email while it is unconfirmed, else null. Checks again when the tab regains focus. */
+  watchUnconfirmedEmail(callback: (email: string | null) => void): () => void {
+    const firebase = firebaseAuth;
+    if (!firebase) return () => {};
+    const report = () => {
+      const user = firebase.currentUser;
+      callback(user && !user.emailVerified ? user.email : null);
+    };
+    const recheck = () => {
+      const user = firebase.currentUser;
+      if (user && !user.emailVerified) void reload(user).then(report).catch(() => undefined);
+    };
+    const stop = onAuthStateChanged(firebase, report);
+    window.addEventListener('focus', recheck);
+    return () => {
+      stop();
+      window.removeEventListener('focus', recheck);
+    };
+  },
+
   async forgotPassword(email: string): Promise<void> {
     const cleanEmail = email.toLowerCase().trim();
     if (!cleanEmail) throw new Error('Email is required.');
     try {
       await sendPasswordResetEmail(requireFirebaseAuth(), cleanEmail, {
-        url: `${window.location.origin}/reset-password`,
-        handleCodeInApp: true,
+        // Firebase's own page changes the password, then its Continue button comes here.
+        url: `${window.location.origin}/login?password=changed`,
       });
     } catch (error) {
       console.error('Firebase Auth error:', error);

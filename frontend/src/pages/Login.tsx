@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { ArrowRight, Eye, EyeOff, Lock, Mail, ShieldCheck, Store, UtensilsCrossed, type LucideIcon } from 'lucide-react';
 import type { UserRole } from '../types';
 import { auth } from '../services/auth';
@@ -27,6 +27,14 @@ const roleRoutes: Record<UserRole, string> = {
 
 export default function Login() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  // Where the links in our password and confirmation emails lead back to.
+  const notice =
+    params.get('password') === 'changed'
+      ? 'Password changed? Sign in with your new one.'
+      : params.get('email') === 'confirmed'
+        ? 'Thanks for confirming your email. Sign in to carry on.'
+        : '';
   const { setTheme } = useTheme();
   const [selectedRole, setSelectedRole] = useState<UserRole>('customer');
   const [email, setEmail] = useState('');
@@ -85,6 +93,14 @@ export default function Login() {
           </p>
 
           <form onSubmit={handleLogin} className="space-y-4 mb-6 sm:mb-8" noValidate>
+            {notice && !error && (
+              <div
+                role="status"
+                className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 text-green-800 dark:text-green-300 px-4 py-3 rounded-xl text-sm"
+              >
+                {notice}
+              </div>
+            )}
             {error && (
               <div
                 role="alert"
