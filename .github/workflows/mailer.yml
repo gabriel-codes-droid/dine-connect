@@ -1,0 +1,59 @@
+name: Send emails
+
+# Does nothing until MAIL_USER and MAIL_PASSWORD are added. See EMAIL_SETUP.md.
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One at a time, so no email is sent twice.
+concurrency:
+  group: mailer
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      FIREBASE_PROJECT_ID: dineconnect-36bc7
+      HAS_MAIL: ${{ secrets.MAIL_USER != '' && secrets.MAIL_PASSWORD != '' }}
+    steps:
+      - name: Check out repository
+        if: env.HAS_MAIL == 'true' || github.event_name != 'schedule'
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        if: env.HAS_MAIL == 'true' || github.event_name != 'schedule'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mailer/package-lock.json
+
+      - name: Install
+        if: env.HAS_MAIL == 'true' || github.event_name != 'schedule'
+        working-directory: mailer
+        run: npm ci --no-audit --no-fund
+
+      - name: Authenticate to Google Cloud
+        if: env.HAS_MAIL == 'true' || github.event_name != 'schedule'
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_DINECONNECT_36BC7 }}
+
+      - name: Check access to accounts and database
+        if: github.event_name != 'schedule'
+        working-directory: mailer
+        run: node run.mjs --check
+
+      - name: Send emails
+        if: env.HAS_MAIL == 'true'
+        working-directory: mailer
+        env:
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+        run: node run.mjs

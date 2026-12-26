@@ -1,0 +1,13 @@
+{
+  "name": "dineconnect-mailer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node run.mjs",
+    "check": "node run.mjs --check"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.7.0",
+    "nodemailer": "^11.4.0"
+  }
+}
